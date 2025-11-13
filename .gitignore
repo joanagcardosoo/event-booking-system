@@ -1,0 +1,11 @@
+# 1. Pasta do Editor (VSCode)
+.vscode/
+
+# 2. Pasta de 'object files' (ignora 'client/obj/', 'server/obj/', etc.)
+obj/
+
+# 3. Ficheiros '.o' (apanha-os mesmo que estejam fora da pasta 'obj')
+*.o
+
+# 4. Executáveis (o 'user' que é criado dentro da pasta 'client')
+client/user
