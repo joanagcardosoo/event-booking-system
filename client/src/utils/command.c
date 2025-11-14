@@ -1,12 +1,12 @@
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
+#include "../../include/globals.h"
 
 CommandCode get_command_code(const char *command_str) {
     if (strncmp(command_str, "login", 5) == 0) return CMD_LOGIN;
     if (strncmp(command_str, "logout", 6) == 0) return CMD_LOGOUT;
     if (strncmp(command_str, "unregister", 10) == 0) return CMD_UNREGISTER;
     if (strncmp(command_str, "exit", 4) == 0) return CMD_EXIT;
-    
     if (strncmp(command_str, "create", 6) == 0) return CMD_CREATE;
     if (strncmp(command_str, "close", 5) == 0) return CMD_CLOSE;
     if (strncmp(command_str, "list", 4) == 0) return CMD_LIST;
@@ -20,9 +20,12 @@ CommandCode get_command_code(const char *command_str) {
 }
 
 int process_command(CommandCode command, const char *input) {
+    
+    int status = NO_ERR;
+
     switch (command) {
         case CMD_LOGIN:
-            printf("Processing LOGIN command with input: %s\n", input);
+            status = login(input);
             break;
         case CMD_LOGOUT:
             printf("Processing LOGOUT command with input: %s\n", input);
@@ -30,9 +33,6 @@ int process_command(CommandCode command, const char *input) {
         case CMD_UNREGISTER:
             printf("Processing UNREGISTER command with input: %s\n", input);
             break;
-        case CMD_EXIT:
-            printf("Processing EXIT command with input: %s\n", input);
-            return CMD_EXIT;
         case CMD_CREATE:
             printf("Processing CREATE command with input: %s\n", input);
             break;
@@ -57,10 +57,18 @@ int process_command(CommandCode command, const char *input) {
         case CMD_CHANGEPASS:
             printf("Processing CHANGEPASS command with input: %s\n", input);
             break;
+        case CMD_EXIT:
+            printf("Processing EXIT command with input: %s\n", input);
+            if (status) { // Added error handling for EXIT command
+                handle_error(status);
+                break;
+            }
+            return CMD_EXIT;
         case CMD_UNKNOWN:
         default:
             printf("Unknown command: %s\n", input);
-            break;
+            return 0;
     }
+    if (status) handle_error(status);
     return 0;
 }

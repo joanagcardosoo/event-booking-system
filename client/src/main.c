@@ -1,12 +1,19 @@
 #include "../include/constants.h"
 #include "../include/prototypes.h"
+#include "../include/globals.h"
+
+char* ESIP = DEFAULT_IP;
+int ESPORT = DEFAULT_PORT;
+char UID[UID_LENGTH + 1] = "";
+char PASSWORD[PASS_LENGTH + 1] = "";
+int LOGGED_IN = FALSE;
 
 int main(int argc, char *argv[]) {
 
     char input[MAX_COMMAND_SIZE];
     CommandCode command;
 
-    while (1) {
+    while (TRUE) {
         // Get user input
         if (process_input(input) == ERR_INPUT) continue;
 

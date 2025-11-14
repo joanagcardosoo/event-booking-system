@@ -1,6 +1,6 @@
-
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
+#include "../../include/globals.h"
 
 int process_input(char *input) {
 
@@ -8,7 +8,7 @@ int process_input(char *input) {
 
     printf("Enter command: ");
     if (fgets(input, MAX_COMMAND_SIZE, stdin) == NULL) {
-        fprintf(stderr, "Error reading input.\n");
+        fprintf(stderr, "Error reading input.\n"); // TODO METER ISTO NO ERRORS.C
         return ERR_INPUT;
     }
     

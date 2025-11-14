@@ -1,7 +1,8 @@
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
+#include "../../include/globals.h"
 
-
+// TODO talvez mudar nome da func para send_udp_sck
 int send_udp_message(const char *server_ip, int port, const char *message, char *response, int response_size) {
     int fd;
     struct sockaddr_in server_addr;
@@ -14,18 +15,14 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
     //    AF_INET: Família de endereços (IPv4)
     //    SOCK_DGRAM: Tipo de socket (Datagrama, para UDP)
     fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd < 0) {
-        perror("Error creating UDP socket");
-        return -1;
-    }
+    if (fd < 0) return ERR_UDP_SOCKET_CREATION;
 
     // Configuração do tempo de timeout para recepção
-    timeout.tv_sec = 5;
-    timeout.tv_usec = 0;
+    timeout.tv_sec = TV_SEC;
+    timeout.tv_usec = TV_USEC;
     if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0) {
-        perror("Error setting socket timeout");
         close(fd);
-        return -1;
+        return ERR_UDP_SOCKET_OPTIONS;
     }
 
     // Configuração do endereço do servidor
@@ -35,23 +32,20 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
     convert_status = inet_pton(AF_INET, server_ip, &server_addr.sin_addr);
     if (convert_status == 0) {
         // Se a string não é um IP válido retorna 0
-        fprintf(stderr, "Error: The address '%s' is not a valid IP.\n", server_ip);
         close(fd);
-        return -1;
+        return ERR_UDP_INVALID_IP;
     } 
     else if (convert_status == -1) {
         // Em caso de outro erro do inet_pton
-        perror("Error related to inet_pton conversion");
         close(fd);
-        return -1;
+        return ERR_UDP_INET_PTON;
     }
     addr_len = sizeof(server_addr);
 
     // Envio da mensagem para o servidor
     if (sendto(fd, message, strlen(message), 0, (const struct sockaddr *)&server_addr, addr_len) < 0) {
-          perror("Error sending UDP message");
           close(fd);
-          return -1;
+          return ERR_UDP_SENDTO;
     }
 
     // Recepção da resposta do servidor
@@ -60,13 +54,13 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
         if (recv_len < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
                 // Caso dê timeout
-                fprintf(stderr, "Error: Timeout reached while receiving UDP response\n");
+                close(fd);
+                return ERR_UDP_RESPONSE_TIMEOUT;
             } else {
                 // Outro erro qualquer a receber resposta
-                perror("Error receiving UDP response");
+                close(fd);
+                return ERR_UDP_RECVFROM;
             }
-            close(fd);
-            return -1;
         }
         // Adiciona o terminador de string
         response[recv_len] = '\0';

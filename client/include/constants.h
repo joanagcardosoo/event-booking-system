@@ -15,14 +15,20 @@
 #include <time.h>
 #include <sys/time.h>
 #include <dirent.h>
-// include also common.h if needed
+//TODO meter estes includes no common.h se forem comuns client/server
 
-#define ERR_INPUT -1
+#include "../../common/common.h"
 
 // TODO TIRAR ISTO DAQUI
 #define PORT 58024 // O número do port é 58000 + o número do grupoz
 
 #define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
+
+#define TV_SEC 5
+#define TV_USEC 0
+
+#define UID_LENGTH 6
+#define PASS_LENGTH 8
 
 typedef enum {
     CMD_LOGIN,
@@ -39,5 +45,21 @@ typedef enum {
     CMD_CHANGEPASS,
     CMD_UNKNOWN
 } CommandCode;
+
+typedef enum {
+    NO_ERR = 0, // No error
+    ERR_INPUT,
+    ERR_TOO_FEW_ARGS,
+    ERR_TOO_MANY_ARGS,
+    ERR_INVALID_UID,
+    ERR_INVALID_PASS,
+    ERR_UDP_SOCKET_CREATION,
+    ERR_UDP_SOCKET_OPTIONS,
+    ERR_UDP_INVALID_IP,
+    ERR_UDP_INET_PTON,
+    ERR_UDP_SENDTO,
+    ERR_UDP_RESPONSE_TIMEOUT,
+    ERR_UDP_RECVFROM
+} ErrorCode;
 
 #endif // __CONSTANTS_H__
