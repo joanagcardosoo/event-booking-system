@@ -17,7 +17,7 @@ int main(int argc, char *argv[]) {
     signal(SIGINT, handle_sigint);
 
     load_address(argc, argv);
-
+    
     while (TRUE) {
         // Get user input
         if (process_input(input) == ERR_INPUT) continue;
