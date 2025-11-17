@@ -16,13 +16,13 @@
 #include <sys/time.h>
 #include <dirent.h>
 //TODO meter estes includes no common.h se forem comuns client/server
+// TODO VER QUAIS SAO NECESSARIOS AQUI
+
 
 #include "../../common/common.h"
 
-// TODO TIRAR ISTO DAQUI
-#define PORT 58024 // O número do port é 58000 + o número do grupoz
-
 #define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
+#define MAX_PORT 65535
 
 #define TV_SEC 5
 #define TV_USEC 0

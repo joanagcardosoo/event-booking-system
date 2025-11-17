@@ -1,0 +1,83 @@
+#include "../include/constants.h"
+#include "../include/prototypes.h"
+#include "../include/globals.h"
+
+int load_address(int argc, char *argv[]) {
+
+    int option;
+
+    while ((option = getopt(argc, argv, "n:p:")) != -1) {
+        switch (option) {
+            case 'n':
+                resolve_hostname(optarg);
+                break;
+            case 'p':
+                get_port(optarg);
+                break;
+            case '?':
+            default:
+                fprintf(stderr, "Usage: %s [-n server_address] [-p server_port]\n", argv[0]);
+                exit(EXIT_FAILURE);
+        }
+    }
+    return 0;
+}
+
+void resolve_hostname(const char *hostname) {
+    struct addrinfo hints;
+    char ip_buffer[INET_ADDRSTRLEN];
+    int status;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;       // IPv4
+    hints.ai_socktype = SOCK_STREAM; // TCP
+
+    status = getaddrinfo(hostname, NULL, &hints, &res);
+    if (status) {
+        fprintf(stderr, "Error: Unable to resolve hostname %s\n", hostname);
+        exit(EXIT_FAILURE);
+    }
+
+    struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
+
+    // Converte o IP para o buffer local
+    inet_ntop(AF_INET, &(ipv4->sin_addr), ip_buffer, sizeof(ip_buffer));
+
+    // Aloca nova memória no heap e copia o IP lá para dentro
+    ESIP = strdup(ip_buffer);
+
+    // Verifica se a alocação de memória falhou
+    if (ESIP == NULL) {
+        perror("Error: Failed to allocate memory for IP");
+        exit(EXIT_FAILURE);
+    }
+
+    freeaddrinfo(res);
+    res = NULL;
+}
+
+
+void get_port(const char *port_string) {
+    char *endptr;
+    long port_val;
+
+    errno = 0; 
+    
+    port_val = strtol(port_string, &endptr, 10);
+
+    // Check for conversion errors
+    // - errno != 0: An error occurred 
+    // - *endptr != '\0': Found non-numeric characters
+    // - endptr == port_string: No characters were converted
+    if (errno != 0 || *endptr != '\0' || endptr == port_string) {
+        fprintf(stderr, "Error: Invalid port number: %s\n", port_string);
+        exit(EXIT_FAILURE);
+    }
+
+    if (port_val <= 0 || port_val > MAX_PORT) {
+        fprintf(stderr, "Error: Port number out of range (1-%d): %ld\n", MAX_PORT, port_val);
+        exit(EXIT_FAILURE);                    
+    }
+
+    ESPORT = (int)port_val;
+}

@@ -7,11 +7,16 @@ int ESPORT = DEFAULT_PORT;
 char UID[UID_LENGTH + 1] = "";
 char PASSWORD[PASS_LENGTH + 1] = "";
 int LOGGED_IN = FALSE;
+struct addrinfo *res;
 
 int main(int argc, char *argv[]) {
 
     char input[MAX_COMMAND_SIZE];
     CommandCode command;
+
+    signal(SIGINT, handle_sigint);
+
+    load_address(argc, argv);
 
     while (TRUE) {
         // Get user input

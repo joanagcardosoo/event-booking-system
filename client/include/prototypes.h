@@ -23,6 +23,11 @@ void login_response(const char *resp, const char *uid, const char *password);
 CommandCode get_command_code(const char *command_str);
 int process_command(CommandCode command, const char *input);
 
+//connection.c
+void resolve_hostname(const char *hostname);
+int load_address(int argc, char *argv[]);
+void get_port(const char *port_string);
+
 //errors.c
 void handle_error(int error_code);
 void handle_login_error(int error_code);
@@ -33,6 +38,9 @@ int process_input(char *input);
 
 //parser.c
 int parse_login(const char *input, char *uid_out, char *pass_out);
+
+//signals.c
+void handle_sigint(int sig);
 
 
 #endif // __PROTOTYPES_H__
