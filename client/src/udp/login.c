@@ -7,6 +7,7 @@ int login(const char *input) {
     char password[PASS_LENGTH + 1];
     char udp_message[21]; // 21 = "LIN " + UID + " " + password + "\n" + "\0" // TODO METER ESTAS COISAS COMO CONSTANTES
     char udp_response[128]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
+    // TODO FAZER ESTA MESMA COISA PARA TODOS OS REQUESTS
     int status;
     char resp[4];
 
@@ -22,7 +23,8 @@ int login(const char *input) {
     if (status) return status;
 
     // Processa a resposta do servidor
-    sscanf(udp_response, "RLI %3s", resp);
+    if (sscanf(udp_response, "RLI %3s", resp) != 1) 
+        return ERR_UNKNOWN_SERVER_REPLY;
 
     // Reage à resposta do servidor
     login_response(resp, uid, password);
@@ -30,9 +32,12 @@ int login(const char *input) {
     return 0;
 }
 
+// TODO posso só apagar esta funcao e meter o conteudo dela na funcao login?
+// tenho é q ser consistente entre os vários ficheiros
 void login_response(const char *resp, const char *uid, const char *password) {
     if (strcmp(resp, "OK") == 0) {
-        printf("Successful login.\n");
+        printf("Successful login.\n"); // TODO criar um messages.c e meter todas as mensagens lá,
+        // ou mesmo um messages.h com defines de strings
         strcpy(UID, uid);
         strcpy(PASSWORD, password);
         LOGGED_IN = TRUE;
@@ -43,7 +48,6 @@ void login_response(const char *resp, const char *uid, const char *password) {
         strcpy(PASSWORD, password);
         LOGGED_IN = TRUE;
     } 
-    else if (strcmp(resp, "NOK") == 0) {
+    else if (strcmp(resp, "NOK") == 0)
         printf("Incorrect login attempt.\n");
-    }
 }

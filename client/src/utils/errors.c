@@ -9,7 +9,10 @@ void handle_error(int error_code) {
 
     else if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
-
+    else if (error_code == ERR_UNKNOWN_SERVER_REPLY)
+        printf("Error: Unknown server reply.\n");
+    else if (error_code == ERR_NOT_LOGGED_IN)
+        printf("Error: You are not logged in.\n");
     else 
         printf("Error: Unknown error code %d\n", error_code);
 }

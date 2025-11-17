@@ -17,6 +17,18 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
 int login(const char *input);
 void login_response(const char *resp, const char *uid, const char *password);
 
+//logout.c
+int logout();
+
+//unregister.c
+int unregister();
+
+//myevents.c
+int myevents();
+
+//myreservations.c
+int myreservations();
+
 /*----------UTILS----------*/
 
 //commands.c

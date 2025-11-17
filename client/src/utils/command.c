@@ -28,10 +28,10 @@ int process_command(CommandCode command, const char *input) {
             status = login(input);
             break;
         case CMD_LOGOUT:
-            printf("Processing LOGOUT command with input: %s\n", input);
+            status = logout();
             break;
         case CMD_UNREGISTER:
-            printf("Processing UNREGISTER command with input: %s\n", input);
+            status = unregister();
             break;
         case CMD_CREATE:
             printf("Processing CREATE command with input: %s\n", input);
@@ -40,7 +40,7 @@ int process_command(CommandCode command, const char *input) {
             printf("Processing CLOSE command with input: %s\n", input);
             break;
         case CMD_MYEVENTS:
-            printf("Processing MYEVENTS command with input: %s\n", input);
+            status = myevents();
             break;
         case CMD_LIST:
             printf("Processing LIST command with input: %s\n", input);
@@ -52,13 +52,14 @@ int process_command(CommandCode command, const char *input) {
             printf("Processing RESERVE command with input: %s\n", input);
             break;
         case CMD_MYRESERVATIONS:
-            printf("Processing MYRESERVATIONS command with input: %s\n", input);
+            status = myreservations();
             break;
         case CMD_CHANGEPASS:
             printf("Processing CHANGEPASS command with input: %s\n", input);
             break;
         case CMD_EXIT:
             printf("Processing EXIT command with input: %s\n", input);
+            // TODO: Implement cleanup of resources if necessary
             if (status) { // Added error handling for EXIT command
                 handle_error(status);
                 break;
