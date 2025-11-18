@@ -2,12 +2,67 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-int handle_myreservations() {
-    // TODO implementar parsing de input se necessário
+int handle_myreservations(const char *input) {
+    // Verificação estrita como pediste (sem o parser genérico por enquanto)
+    if (strcmp(input, "myreservations") != 0 && strcmp(input, "myr") != 0) 
+        return ERR_TOO_MANY_ARGS; 
+
     return myreservations();
 }
 
 int myreservations() {
-    // TODO implementar
+    char udp_message[21];
+    char udp_response[MAX_UDP_RESPONSE_SIZE];
+    int status;
+    char *token;
+    char *eid;
+    char *date;
+    char *value;
+
+    //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
+    // TODO ver comentário em myevents.c sobre isto
+
+    snprintf(udp_message, sizeof(udp_message), "LMR %s %s\n", UID, PASSWORD);
+
+    status = send_udp_message(ESIP, ESPORT, udp_message, udp_response, sizeof(udp_response));
+    if (status) return status;
+
+    // Parse da resposta do servidor
+
+    // Token 1: Código de resposta ("RMR") 
+    token = strtok(udp_response, " \n"); 
+    if (token == NULL || strcmp(token, "RMR") != 0) {
+        return ERR_UNKNOWN_SERVER_REPLY;
+    }
+
+    // Token 2: Status ("OK", "NOK", etc.) 
+    token = strtok(NULL, " \n");
+    if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
+
+    // Tratar do status
+    if (strcmp(token, "NOK") == 0) {
+        printf("You have no reservations.\n");
+        return 0;
+    }
+    else if (strcmp(token, "NLG") == 0) return ERR_NOT_LOGGED_IN;
+    else if (strcmp(token, "WRP") == 0) return ERR_WRONG_PASSWORD;
+    else if (strcmp(token, "OK") != 0) return ERR_UNKNOWN_SERVER_REPLY; 
+
+    // Se chegámos aqui, o status é "OK". Vamos fazer o parse da lista.
+    // Formato da lista: [ EID date value ]* 
+    
+    eid = strtok(NULL, " \n");
+    date = strtok(NULL, " \n");
+    value = strtok(NULL, " \n"); // TODO numero entre 1 e 999, será que tenho que verificar isto no client ou no server?
+
+    printf("Booked events:\n");
+    
+    while (eid != NULL && date != NULL && value != NULL) {
+        printf("  - Event %s: Date %s, %s seat(s)\n", eid, date, value);
+        
+        eid = strtok(NULL, " \n");
+        date = strtok(NULL, " \n");
+        value = strtok(NULL, " \n");
+    }
     return 0;
 }

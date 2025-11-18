@@ -27,11 +27,12 @@ int handle_unregister(const char *input);
 int unregister();
 
 //myevents.c
-int handle_myevents();
+int handle_myevents(const char *input);
 int myevents();
+const char* state_to_string(const char *state_code);
 
 //myreservations.c
-int handle_myreservations();
+int handle_myreservations(const char *input);
 int myreservations();
 
 /*----------UTILS----------*/

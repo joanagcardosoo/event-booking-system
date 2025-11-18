@@ -5,13 +5,13 @@
 int handle_unregister(const char *input) {
     if (strcmp(input, "unregister") != 0) 
         return ERR_TOO_MANY_ARGS;
-        
+
     return unregister();
 }
 
 int unregister() {
     char udp_message[21];
-    char udp_response[128];
+    char udp_response[MAX_UDP_RESPONSE_SIZE];
     int status;
     char resp[4];
 
@@ -38,6 +38,8 @@ int unregister() {
         printf("User does not exist.\n");
     else if (strcmp(resp, "WRP") == 0)
         printf("Wrong password.\n");
+    else 
+        return ERR_UNKNOWN_SERVER_REPLY;
         
     return 0; // TODO a funcao nao deve retornar 0 se for um incorrect unregister attempt, mudar isto em todos os files
 }

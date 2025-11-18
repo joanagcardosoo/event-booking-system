@@ -20,6 +20,12 @@ int load_address(int argc, char *argv[]) {
                 exit(EXIT_FAILURE);
         }
     }
+
+    if (optind < argc) {
+        fprintf(stderr, "Error: Unexpected argument '%s'\n", argv[optind]);
+        fprintf(stderr, "Usage: %s [-n server_address] [-p server_port]\n", argv[0]);
+        exit(EXIT_FAILURE);
+    }
     return 0;
 }
 

@@ -11,7 +11,7 @@ int handle_logout(const char *input) {
 
 int logout() {
     char udp_message[21];
-    char udp_response[128];
+    char udp_response[MAX_UDP_RESPONSE_SIZE];
     int status;
     char resp[4];
 
@@ -33,6 +33,8 @@ int logout() {
     } 
     else if (strcmp(resp, "NOK") == 0)
         printf("Incorrect logout attempt.\n");
+    else 
+        return ERR_UNKNOWN_SERVER_REPLY;
     // TODO VERIFICAR OS PRINTS ESPERADOS NO ENUNCIADO E METER-LOS, POR EXEMPLO
     // The result of the request should be displayed: successful logout, unknown user,
     // or user not logged in. 

@@ -16,7 +16,7 @@ int handle_login(const char *input) {
 
 int login(const char *uid, const char *password) {
     char udp_message[21]; // 21 = "LIN " + UID + " " + password + "\n" + "\0" // TODO METER ESTAS COISAS COMO CONSTANTES
-    char udp_response[128]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
+    char udp_response[MAX_UDP_RESPONSE_SIZE]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
     int status;
     char resp[4];
 
@@ -31,15 +31,7 @@ int login(const char *uid, const char *password) {
     if (sscanf(udp_response, "RLI %3s", resp) != 1) 
         return ERR_UNKNOWN_SERVER_REPLY;
 
-    // Reage à resposta do servidor
-    login_response(resp, uid, password);
-
-    return 0;
-}
-
-// TODO posso só apagar esta funcao e meter o conteudo dela na funcao login?
-// tenho é q ser consistente entre os vários ficheiros
-void login_response(const char *resp, const char *uid, const char *password) {
+    // Trata da resposta
     if (strcmp(resp, "OK") == 0) {
         printf("Successful login.\n"); // TODO criar um messages.c e meter todas as mensagens lá,
         // ou mesmo um messages.h com defines de strings
@@ -54,5 +46,10 @@ void login_response(const char *resp, const char *uid, const char *password) {
         LOGGED_IN = TRUE;
     } 
     else if (strcmp(resp, "NOK") == 0)
-        printf("Incorrect login attempt.\n");
+        printf("Incorrect password.\n");
+        // isto é WRONG PASSWORD TODO, meter no errors.
+    else 
+        return ERR_UNKNOWN_SERVER_REPLY;
+
+    return 0;
 }

@@ -49,7 +49,7 @@ int process_command(CommandCode command, const char *input) {
             printf("Processing CLOSE command with input: %s\n", input);
             break;
         case CMD_MYEVENTS:
-            status = handle_myevents();
+            status = handle_myevents(input);
             if (status) handle_myevents_error(status);
             break;
         case CMD_LIST:
@@ -62,7 +62,7 @@ int process_command(CommandCode command, const char *input) {
             printf("Processing RESERVE command with input: %s\n", input);
             break;
         case CMD_MYRESERVATIONS:
-            status = handle_myreservations();
+            status = handle_myreservations(input);
             if (status) handle_myreservations_error(status);
             break;
         case CMD_CHANGEPASS:

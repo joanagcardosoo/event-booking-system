@@ -30,6 +30,9 @@
 #define UID_LENGTH 6
 #define PASS_LENGTH 8
 
+#define MAX_UDP_RESPONSE_SIZE 4096 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
+// TODO VER SE PODEMOS SO METER VALORES SIMBOLICOS
+
 typedef enum {
     CMD_EXIT = -1, // -1 so it does not clash with any error code
     CMD_LOGIN,
@@ -62,7 +65,8 @@ typedef enum {
     ERR_UDP_RECVFROM,
     ERR_UNKNOWN_SERVER_REPLY,
     ERR_LOGGED_IN,
-    ERR_NOT_LOGGED_IN
+    ERR_NOT_LOGGED_IN,
+    ERR_WRONG_PASSWORD
 } ErrorCode;
 
 #endif // __CONSTANTS_H__

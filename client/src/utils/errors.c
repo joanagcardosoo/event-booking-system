@@ -84,7 +84,18 @@ void handle_myevents_error(int error_code) {
         handle_udp_error(error_code);
     else {
         switch (error_code) {
-            // TODO IMPLEMENT ERRORS
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during myevents.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: 'myevents' command does not take any arguments.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You are not logged in.\n");
+                break;
+            case ERR_WRONG_PASSWORD:
+                printf("Error: Wrong password.\n");
+                break;
             default:
                 printf("Error: Unknown myevents error occurred.\n");
                 break;
@@ -96,7 +107,18 @@ void handle_myreservations_error(int error_code) {
         handle_udp_error(error_code);
     else {
         switch (error_code) {
-            // TODO IMPLEMENT ERRORS
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during myreservations.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: 'myreservations' command does not take any arguments.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You are not logged in.\n");
+                break;
+            case ERR_WRONG_PASSWORD:
+                printf("Error: Wrong password.\n");
+                break;
             default:
                 printf("Error: Unknown myreservations error occurred.\n");
                 break;
