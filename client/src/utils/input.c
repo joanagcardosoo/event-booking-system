@@ -12,8 +12,9 @@ int process_input(char *input) {
         return ERR_INPUT;
     }
     
-    // Remove \n at the end if present
     len = strlen(input);
+
+    // Remove \n at the end if present
     if (len > 0 && input[len - 1] == '\n') {
         input[len - 1] = '\0';
     }

@@ -13,6 +13,10 @@ int parse_login(const char *input, char *uid_out, char *pass_out) {
         return ERR_TOO_FEW_ARGS;
     }
 
+    if (items_parsed > 2) {
+        return ERR_TOO_MANY_ARGS;
+    }
+
     // UID: 6 dígitos numéricos
     if (strspn(uid_out, NUMERIC) != UID_LENGTH || strlen(uid_out) != UID_LENGTH) {
         return ERR_INVALID_UID;
@@ -23,9 +27,7 @@ int parse_login(const char *input, char *uid_out, char *pass_out) {
         return ERR_INVALID_PASS;
     }
 
-    if (items_parsed > 2) {
-        return ERR_TOO_MANY_ARGS;
-    }
+
     // TODO ISTO NAO FUNCIONA SE HOUVER DEMASIADOS CARACTERES
     return 0;
 }

@@ -30,15 +30,17 @@ int load_address(int argc, char *argv[]) {
 }
 
 void resolve_hostname(const char *hostname) {
-    struct addrinfo hints;
+    // Estrutura de dados que contém toda a informacao sobre um endereco de rede
+    struct addrinfo hints; 
     char ip_buffer[INET_ADDRSTRLEN];
     int status;
 
-    memset(&hints, 0, sizeof(hints));
+    memset(&hints, 0, sizeof(hints)); // Zera a estrutura de dados
     hints.ai_family = AF_INET;       // IPv4
     hints.ai_socktype = SOCK_STREAM; // TCP
 
     status = getaddrinfo(hostname, NULL, &hints, &res);
+
     if (status) {
         fprintf(stderr, "Error: Unable to resolve hostname %s\n", hostname);
         exit(EXIT_FAILURE);
