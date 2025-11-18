@@ -2,6 +2,13 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+int handle_logout(const char *input) {
+    if (strcmp(input, "logout") != 0) 
+        return ERR_TOO_MANY_ARGS;
+    
+    return logout();
+}
+
 int logout() {
     char udp_message[21];
     char udp_response[128];

@@ -2,41 +2,6 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-void handle_error(int error_code) { 
-
-    if (error_code >= ERR_TOO_FEW_ARGS && error_code <= ERR_INVALID_PASS)
-        handle_login_error(error_code);
-
-    else if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
-        handle_udp_error(error_code);
-    else if (error_code == ERR_UNKNOWN_SERVER_REPLY)
-        printf("Error: Unknown server reply.\n");
-    else if (error_code == ERR_NOT_LOGGED_IN)
-        printf("Error: You are not logged in.\n");
-    else 
-        printf("Error: Unknown error code %d\n", error_code);
-}
-
-void handle_login_error(int error_code) {
-    switch (error_code) {
-        case ERR_TOO_FEW_ARGS:
-            printf("Error: Too few arguments for login. Usage: login <UID> <password>\n");
-            break;
-        case ERR_TOO_MANY_ARGS:
-            printf("Error: Too many arguments for login. Usage: login <UID> <password>\n");
-            break;
-        case ERR_INVALID_UID:
-            printf("Error: Invalid UID format. UID must be 6 numeric digits.\n");
-            break;
-        case ERR_INVALID_PASS:
-            printf("Error: Invalid password format. Password must be 8 alphanumeric characters.\n");
-            break;
-        default:
-            printf("Error: Unknown login error occurred.\n");
-            break;
-    }
-}
-
 void handle_udp_error(int error_code) {
     switch (error_code) {
         case ERR_UDP_SOCKET_CREATION:
@@ -62,6 +27,114 @@ void handle_udp_error(int error_code) {
             break;
         default:
             printf("Error: Unknown UDP error occurred.\n");
+            break;
+    }
+}
+
+void handle_login_error(int error_code) {
+    if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
+        handle_udp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'login'. Usage: login <UID> <password>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'login'. Usage: login <UID> <password>\n");
+                break;
+            case ERR_INVALID_UID:
+                printf("Error: Invalid UID format. UID must be 6 numeric digits.\n");
+                break;
+            case ERR_INVALID_PASS:
+                printf("Error: Invalid password format. Password must be 8 alphanumeric characters.\n");
+                break;
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during login.\n");
+                break;
+            default:
+                printf("Error: Unknown login error occurred.\n");
+                break;
+        }
+    }
+}
+
+void handle_logout_error(int error_code) {
+    if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
+        handle_udp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during logout.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You are not logged in.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: 'logout' command does not take any arguments.\n");
+                break;
+            default:
+                printf("Error: Unknown logout error occurred.\n");
+                break;
+        }
+    }
+}
+
+void handle_myevents_error(int error_code) {
+    if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
+        handle_udp_error(error_code);
+    else {
+        switch (error_code) {
+            // TODO IMPLEMENT ERRORS
+            default:
+                printf("Error: Unknown myevents error occurred.\n");
+                break;
+        }
+    }
+}
+void handle_myreservations_error(int error_code) {
+    if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
+        handle_udp_error(error_code);
+    else {
+        switch (error_code) {
+            // TODO IMPLEMENT ERRORS
+            default:
+                printf("Error: Unknown myreservations error occurred.\n");
+                break;
+        }
+    }
+}
+
+void handle_unregister_error(int error_code) {
+    if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
+        handle_udp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during unregister.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You are not logged in.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: 'unregister' command does not take any arguments.\n");
+                break;
+            default:
+                printf("Error: Unknown unregister error occurred.\n");
+                break;
+        }
+    }
+}
+
+void handle_exit_error(int error_code) {
+    switch (error_code) {
+        case ERR_LOGGED_IN:
+            printf("Error: Cannot exit while logged in. Please logout first.\n");
+            break;
+        case ERR_TOO_MANY_ARGS:
+            printf("Error: 'exit' command does not take any arguments.\n");
+            break;
+        default:
+            printf("Error: Unknown exit error occurred.\n");
             break;
     }
 }

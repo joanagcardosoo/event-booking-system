@@ -2,6 +2,13 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+int handle_unregister(const char *input) {
+    if (strcmp(input, "unregister") != 0) 
+        return ERR_TOO_MANY_ARGS;
+        
+    return unregister();
+}
+
 int unregister() {
     char udp_message[21];
     char udp_response[128];

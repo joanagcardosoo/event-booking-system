@@ -31,10 +31,10 @@
 #define PASS_LENGTH 8
 
 typedef enum {
+    CMD_EXIT = -1, // -1 so it does not clash with any error code
     CMD_LOGIN,
     CMD_LOGOUT,
     CMD_UNREGISTER,
-    CMD_EXIT,
     CMD_CREATE,
     CMD_CLOSE,
     CMD_MYEVENTS,
@@ -61,6 +61,7 @@ typedef enum {
     ERR_UDP_RESPONSE_TIMEOUT,
     ERR_UDP_RECVFROM,
     ERR_UNKNOWN_SERVER_REPLY,
+    ERR_LOGGED_IN,
     ERR_NOT_LOGGED_IN
 } ErrorCode;
 

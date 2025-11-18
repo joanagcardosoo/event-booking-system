@@ -2,11 +2,12 @@
 #include "../include/prototypes.h"
 #include "../include/globals.h"
 
-
-//TODO
-void handle_sigint(int sig) {
-    printf("\nCaught signal %d (SIGINT). Exiting gracefully...\n", sig);
-    // TODO implementar
-
-    exit(0);
+void handle_sig(int sig) {
+    if (LOGGED_IN) {
+        printf("\nTo exit, please logout first.\n> ");
+        fflush(stdout);
+    } else {
+        printf("\nSignal %d (%s) received. Exiting...\n", sig, strsignal(sig));
+        exit(0);
+    }
 }

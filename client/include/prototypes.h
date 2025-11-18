@@ -14,19 +14,24 @@ int connect_to_server(const char *server_ip, int port);
 int send_udp_message(const char *server_ip, int port, const char *message, char *response, int response_size);
 
 //login.c
-int login(const char *input);
+int handle_login(const char *input);
+int login(const char *uid, const char *password);
 void login_response(const char *resp, const char *uid, const char *password);
 
 //logout.c
+int handle_logout(const char *input);
 int logout();
 
 //unregister.c
+int handle_unregister(const char *input);
 int unregister();
 
 //myevents.c
+int handle_myevents();
 int myevents();
 
 //myreservations.c
+int handle_myreservations();
 int myreservations();
 
 /*----------UTILS----------*/
@@ -41,9 +46,17 @@ int load_address(int argc, char *argv[]);
 void get_port(const char *port_string);
 
 //errors.c
-void handle_error(int error_code);
-void handle_login_error(int error_code);
 void handle_udp_error(int error_code);
+void handle_login_error(int error_code);
+void handle_logout_error(int error_code);
+void handle_myevents_error(int error_code);
+void handle_myreservations_error(int error_code);
+void handle_unregister_error(int error_code);
+void handle_exit_error(int error_code);
+
+//exit.c
+int handle_exit(const char *input);
+int exit_application();
 
 //input.c
 int process_input(char *input);
@@ -52,7 +65,7 @@ int process_input(char *input);
 int parse_login(const char *input, char *uid_out, char *pass_out);
 
 //signals.c
-void handle_sigint(int sig);
+void handle_sig(int sig);
 
 
 #endif // __PROTOTYPES_H__
