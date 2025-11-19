@@ -16,7 +16,7 @@ int main(int argc, char *argv[]) {
     CommandCode command;
 
     signal(SIGINT, handle_sig);
-    signal(SIGPIPE, SIG_IGN);
+    signal(SIGPIPE, SIG_IGN); // NAO SEI SE QUERO ISTO NO CLIENT DUVIDO TODO
     //signal(SIGTSTP, handle_sig); devemos dar handle do controlz ??? TODO
 
     load_address(argc, argv);

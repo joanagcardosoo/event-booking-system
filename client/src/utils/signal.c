@@ -3,7 +3,7 @@
 #include "../include/globals.h"
 
 void handle_sig(int sig) {
-    if (LOGGED_IN) {
+    if (LOGGED_IN) { //TODO ver se queremos isto
         printf("\nTo exit, please logout first.\n> ");
         fflush(stdout);
     } else {
