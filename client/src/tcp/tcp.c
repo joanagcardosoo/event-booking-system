@@ -13,6 +13,7 @@ int connect_to_server(const char *server_ip, int server_port) {
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0)  return ERR_TCP_SOCKET_CREATION;
 
+
     // Configuração do endereço do servidor
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
@@ -36,8 +37,9 @@ int connect_to_server(const char *server_ip, int server_port) {
         close(fd);
         return ERR_TCP_CONNECTION;
     }
-    // JÁ ESTAMOS CONECTADOS AO SERVIDOR
 
+    // JÁ ESTAMOS CONECTADOS AO SERVIDOR
+    printf("Conectado ao servidor TCP %s:%d\n", server_ip, server_port);
 
     //int socket_fd = 0;
     // return socket_fd;

@@ -25,11 +25,13 @@ void handle_udp_error(int error_code) {
         case ERR_UDP_RECVFROM:
             perror("Error: Failed to receive UDP response");
             break;
-        default:
-            printf("Error: Unknown UDP error occurred.\n");
+        case ERR_TCP_SOCKET_CREATION:
+            perror("Error: Unable to create TCP socket");
             break;
     }
 }
+
+
 
 void handle_login_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
