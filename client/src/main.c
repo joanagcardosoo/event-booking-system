@@ -22,12 +22,6 @@ int main(int argc, char *argv[]) {
 
     load_address(argc, argv);
 
-    tcp_socket_fd = connect_to_server(ESIP, ESPORT); // o que vai ser usado para enviar comandos TCP
-    if (tcp_socket_fd < 0) {
-        fprintf(stderr, "Error: Unable to connect to server at %s:%d\n", ESIP, ESPORT);
-        exit(EXIT_FAILURE);
-    } //TODO é assim que se lida com este erro? é suposto lidar aqui?
-    
     while (TRUE) {
         // Get user input
         if (process_input(input) == ERR_INPUT) continue;

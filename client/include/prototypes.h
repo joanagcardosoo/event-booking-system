@@ -53,6 +53,8 @@ void handle_logout_error(int error_code);
 void handle_myevents_error(int error_code);
 void handle_myreservations_error(int error_code);
 void handle_unregister_error(int error_code);
+void handle_tcp_error(int error_code);
+void handle_connection_error(int error_code);
 void handle_exit_error(int error_code);
 
 //exit.c

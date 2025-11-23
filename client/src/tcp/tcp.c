@@ -13,7 +13,15 @@ int connect_to_server(const char *server_ip, int server_port) {
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0)  return ERR_TCP_SOCKET_CREATION;
 
-
+    // TODO ver se queremos fzr  o timeout
+    /*    // Configuração do tempo de timeout para recepção
+    timeout.tv_sec = TV_SEC;
+    timeout.tv_usec = TV_USEC;
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0) {
+        close(fd);
+        return ERR_TCP_SOCKET_OPTIONS;
+    }*/
+    
     // Configuração do endereço do servidor
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
@@ -38,10 +46,43 @@ int connect_to_server(const char *server_ip, int server_port) {
         return ERR_TCP_CONNECTION;
     }
 
-    // JÁ ESTAMOS CONECTADOS AO SERVIDOR
-    printf("Conectado ao servidor TCP %s:%d\n", server_ip, server_port);
-
-    //int socket_fd = 0;
-    // return socket_fd;
     return fd; 
+}
+
+int send_tcp_message(int fd, const char *message) {
+    size_t total_written = 0;
+    size_t message_length = strlen(message);
+
+    while (total_written < message_length) {
+        ssize_t bytes_written = write(fd, message + total_written, message_length - total_written);
+        
+        if (bytes_written < 0) return ERR_TCP_WRITE;
+        
+        total_written += bytes_written;
+    }
+    return 0;
+}
+
+int read_tcp_socket(int fd, char *buffer, size_t size) {
+    size_t bytes_read = 0;
+    memset(buffer, 0, size);
+
+    while (bytes_read < size - 1) {
+        
+        char c;
+        ssize_t res = read(fd, &c, 1);
+
+        if (res == 0) break; // EOF, nao leu o numero de bytes necessarios, quero fazer disto um erro  ? TODO
+
+        if (res < 0) return ERR_TCP_READ;
+
+        // Guarda o byte no buffer
+        buffer[bytes_read] = c;
+        bytes_read++;
+
+        if (c == '\n') break;
+    }
+
+    buffer[bytes_read] = '\0';
+    return bytes_read;
 }

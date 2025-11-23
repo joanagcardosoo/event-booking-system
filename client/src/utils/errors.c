@@ -2,6 +2,8 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+// ----------- UDP Errors -----------
+
 void handle_udp_error(int error_code) {
     switch (error_code) {
         case ERR_UDP_SOCKET_CREATION:
@@ -25,13 +27,11 @@ void handle_udp_error(int error_code) {
         case ERR_UDP_RECVFROM:
             perror("Error: Failed to receive UDP response");
             break;
-        case ERR_TCP_SOCKET_CREATION:
-            perror("Error: Unable to create TCP socket");
+        default:
+            printf("Error: Unknown UDP error occurred.\n");
             break;
     }
 }
-
-
 
 void handle_login_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
@@ -104,6 +104,7 @@ void handle_myevents_error(int error_code) {
         }
     }
 }
+
 void handle_myreservations_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -147,6 +148,43 @@ void handle_unregister_error(int error_code) {
                 break;
         }
     }
+}
+
+// ----------- TCP Errors -----------
+
+// TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
+void handle_tcp_error(int error_code) {
+    switch (error_code) {
+        case ERR_TCP_SOCKET_CREATION:
+            perror("Error: Unable to create TCP socket");
+            break;
+        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error
+        case ERR_TCP_INVALID_IP:
+            printf("Error: The provided IP address is not valid.\n");
+            break;
+        case ERR_TCP_INET_PTON:
+            perror("Error: inet_pton failed to convert IP address");
+            break;
+        case ERR_TCP_CONNECTION:
+            perror("Error: Failed to connect to TCP server");
+            break;
+        case ERR_TCP_WRITE:
+            perror("Error: Failed to write to TCP socket");
+            break;
+        case ERR_TCP_READ:
+            perror("Error: Failed to read from TCP socket");
+            break;
+        default:
+            printf("Error: Unknown TCP error occurred.\n");
+            break;
+    }
+}
+
+// ----------- Other Errors -----------
+
+void handle_connection_error(int error_code) {
+    // TODO
+    printf("Error: Unknown connection error occurred.\n");
 }
 
 void handle_exit_error(int error_code) {

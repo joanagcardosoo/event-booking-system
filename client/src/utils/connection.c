@@ -52,7 +52,7 @@ void resolve_hostname(const char *hostname) {
     inet_ntop(AF_INET, &(ipv4->sin_addr), ip_buffer, sizeof(ip_buffer));
 
     // Aloca nova memória no heap e copia o IP lá para dentro
-    ESIP = strdup(ip_buffer); // nao temos de dar free ao ESIP?
+    ESIP = strdup(ip_buffer); // nao temos de dar free ao ESIP? TODO
 
     // Verifica se a alocação de memória falhou
     if (ESIP == NULL) {
