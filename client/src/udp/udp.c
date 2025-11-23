@@ -3,7 +3,7 @@
 #include "../../include/globals.h"
 
 // TODO talvez mudar nome da func para send_udp_sck
-int send_udp_message(const char *server_ip, int port, const char *message, char *response, int response_size) {
+int send_udp_message(const char *server_ip, int server_port, const char *message, char *response, int response_size) {
     int fd;
     struct sockaddr_in server_addr;
     socklen_t addr_len;
@@ -28,7 +28,7 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
     // Configuração do endereço do servidor
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(port);
+    server_addr.sin_port = htons(server_port);
     convert_status = inet_pton(AF_INET, server_ip, &server_addr.sin_addr);
     if (convert_status == 0) {
         // Se a string não é um IP válido retorna 0

@@ -18,7 +18,7 @@ int login(const char *uid, const char *password) {
     char udp_message[21]; // 21 = "LIN " + UID + " " + password + "\n" + "\0" // TODO METER ESTAS COISAS COMO CONSTANTES
     char udp_response[MAX_UDP_RESPONSE_SIZE]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
     int status;
-    char resp[4];
+    char resp[4]; // Para "OK", "REG", "NOK"
 
     // Formata a mensagem "LIN UID password" 
     snprintf(udp_message, sizeof(udp_message), "LIN %s %s\n", uid, password);

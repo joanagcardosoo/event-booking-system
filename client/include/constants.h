@@ -66,7 +66,12 @@ typedef enum {
     ERR_UNKNOWN_SERVER_REPLY,
     ERR_LOGGED_IN,
     ERR_NOT_LOGGED_IN,
-    ERR_WRONG_PASSWORD
+    ERR_WRONG_PASSWORD,
+    // vou adicionar aqui mas nao sei se é aqui
+    ERR_TCP_SOCKET_CREATION,
+    ERR_TCP_INVALID_IP,
+    ERR_TCP_INET_PTON,
+    ERR_TCP_CONNECTION
 } ErrorCode;
 
 #endif // __CONSTANTS_H__
