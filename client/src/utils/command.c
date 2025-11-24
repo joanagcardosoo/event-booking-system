@@ -53,7 +53,8 @@ int process_command(CommandCode command, const char *input) {
             if (status) handle_myevents_error(status);
             break;
         case CMD_LIST:
-            printf("Processing LIST command with input: %s\n", input);
+            status = handle_list(input);
+            if (status) handle_list_error(status);
             break;
         case CMD_SHOW:
             printf("Processing SHOW command with input: %s\n", input);

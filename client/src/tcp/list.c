@@ -1,0 +1,76 @@
+#include "../../include/constants.h"
+#include "../../include/prototypes.h"
+#include "../../include/globals.h"
+
+int handle_list(const char *input) {
+    if (strcmp(input, "list") != 0) 
+        return ERR_TOO_MANY_ARGS;
+    // DEVO REVER ESTA LOGICA PQ ELE NAO ACEITA ESPACOS APOS O COMANDO POR EXEMPLO "LIST " DIZ TOO MANY ARGUMENTS TODO
+
+    return list_events();
+}
+
+int list_events() {
+    int fd;
+    char response[MAX_TCP_RESPONSE_SIZE];
+    int status;
+
+    status = connect_to_server(ESIP, ESPORT, &fd);
+    if (status != 0) return status;
+
+    status = send_tcp_message(fd, "LST\n");
+    if (status != 0) {
+        close(fd);
+        return status;
+    }
+
+    status = read_tcp_socket(fd, response, sizeof(response));
+    if (status != 0) {
+        close(fd);
+        return status;
+    }
+
+    close(fd);
+
+    // TODO meter isto no parser.c????
+    
+    // Token 1: Código ("RLS")
+    char *token = strtok(response, " \n");
+    if (token == NULL || strcmp(token, "RLS") != 0) {
+        return ERR_UNKNOWN_SERVER_REPLY;
+    }
+
+    // Token 2: Status ("OK" ou "NOK")
+    token = strtok(NULL, " \n");
+    if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
+
+    if (strcmp(token, "NOK") == 0) {
+        printf("No events available.\n");
+        return 0;
+    } // Meter aqui uma message no return TODO 
+    else if (strcmp(token, "OK") != 0) return ERR_UNKNOWN_SERVER_REPLY;
+
+    // Token 3...N: Lista de Eventos
+    // Formato: [ EID name state date ] (4 itens por evento)
+    
+    printf("Available Events:\n");
+
+    char *eid = strtok(NULL, " \n");
+    char *name = strtok(NULL, " \n");
+    char *state = strtok(NULL, " \n");
+    char *date = strtok(NULL, " \n");
+
+    while (eid != NULL && name != NULL && state != NULL && date != NULL) {
+        // state_to_string é a função que já fizeste para o myevents
+        printf("  - Event %s: %s (Date: %s, Status: %s)\n", 
+               eid, name, date, state_to_string(state));
+        // TODO meter esta funcao state_to_string num utils.c
+        // Ler o próximo grupo de 4
+        eid = strtok(NULL, " \n");
+        name = strtok(NULL, " \n");
+        state = strtok(NULL, " \n");
+        date = strtok(NULL, " \n");
+    }
+
+    return 0;
+}

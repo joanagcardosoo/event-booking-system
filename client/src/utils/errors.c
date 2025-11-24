@@ -180,6 +180,24 @@ void handle_tcp_error(int error_code) {
     }
 }
 
+void handle_list_error(int error_code) {
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during list.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: 'list' command does not take any arguments.\n");
+                break;
+            default:
+                printf("Error: Unknown list error occurred.\n");
+                break;
+        }
+    }
+}
+
 // ----------- Other Errors -----------
 
 void handle_connection_error(int error_code) {

@@ -30,7 +30,7 @@ int myevents() {
     status = send_udp_message(ESIP, ESPORT, udp_message, udp_response, sizeof(udp_response));
     if (status) return status;
 
-    // Parse da resposta do servidor
+    // Parse da resposta do servidor TODO meter no parser.c????
     // O primeiro token é o código de resposta ("RME")
     token = strtok(udp_response, " \n"); 
     if (token == NULL || strcmp(token, "RME") != 0) {

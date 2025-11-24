@@ -6,7 +6,13 @@
 /*----------TCP----------*/
 
 //tcp.c
-int connect_to_server(const char *server_ip, int port);
+int connect_to_server(const char *server_ip, int port, int *fd_out);
+int send_tcp_message(int fd, const char *message);
+int read_tcp_socket(int fd, char *buffer, size_t size);
+
+//list.c
+int handle_list(const char *input);
+int list_events();
 
 /*----------UDP----------*/
 
@@ -54,6 +60,7 @@ void handle_myevents_error(int error_code);
 void handle_myreservations_error(int error_code);
 void handle_unregister_error(int error_code);
 void handle_tcp_error(int error_code);
+void handle_list_error(int error_code);
 void handle_connection_error(int error_code);
 void handle_exit_error(int error_code);
 

@@ -14,7 +14,6 @@ int main(int argc, char *argv[]) {
 
     char input[MAX_COMMAND_SIZE];
     CommandCode command;
-    int tcp_socket_fd;
 
     signal(SIGINT, handle_sig);
     signal(SIGPIPE, SIG_IGN); // NAO SEI SE QUERO ISTO NO CLIENT DUVIDO TODO

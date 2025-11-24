@@ -2,7 +2,7 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-int connect_to_server(const char *server_ip, int server_port) {
+int connect_to_server(const char *server_ip, int server_port, int *fd_out) {
     int fd;
     struct sockaddr_in server_addr;
     int convert_status;
@@ -11,7 +11,7 @@ int connect_to_server(const char *server_ip, int server_port) {
     //    AF_INET: Família de endereços (IPv4)
     //    SOCK_STREAM: Tipo de socket (Stream, para TCP)
     fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0)  return ERR_TCP_SOCKET_CREATION;
+    if (fd < 0) return ERR_TCP_SOCKET_CREATION;
 
     // TODO ver se queremos fzr  o timeout
     /*    // Configuração do tempo de timeout para recepção
@@ -46,9 +46,12 @@ int connect_to_server(const char *server_ip, int server_port) {
         return ERR_TCP_CONNECTION;
     }
 
-    return fd; 
+    *fd_out = fd;
+
+    return 0; 
 }
 
+// TODO mudar o nome de message pra socket ????
 int send_tcp_message(int fd, const char *message) {
     size_t total_written = 0;
     size_t message_length = strlen(message);
@@ -84,5 +87,5 @@ int read_tcp_socket(int fd, char *buffer, size_t size) {
     }
 
     buffer[bytes_read] = '\0';
-    return bytes_read;
+    return 0;
 }

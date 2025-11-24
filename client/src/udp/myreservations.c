@@ -27,7 +27,7 @@ int myreservations() {
     status = send_udp_message(ESIP, ESPORT, udp_message, udp_response, sizeof(udp_response));
     if (status) return status;
 
-    // Parse da resposta do servidor
+    // Parse da resposta do servidor TODO meter no parser.c????
 
     // Token 1: Código de resposta ("RMR") 
     token = strtok(udp_response, " \n"); 
@@ -43,7 +43,7 @@ int myreservations() {
     if (strcmp(token, "NOK") == 0) {
         printf("You have no reservations.\n");
         return 0;
-    }
+    } // Meter aqui uma message no return TODO 
     else if (strcmp(token, "NLG") == 0) return ERR_NOT_LOGGED_IN;
     else if (strcmp(token, "WRP") == 0) return ERR_WRONG_PASSWORD;
     else if (strcmp(token, "OK") != 0) return ERR_UNKNOWN_SERVER_REPLY; 
