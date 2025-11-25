@@ -77,5 +77,10 @@ int parse_login(const char *input, char *uid_out, char *pass_out);
 //signals.c
 void handle_sig(int sig);
 
+/*----------EXTRA----------*/
+
+//help.c
+void print_help();
+
 
 #endif // __PROTOTYPES_H__

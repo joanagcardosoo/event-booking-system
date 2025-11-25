@@ -47,6 +47,7 @@ typedef enum {
     CMD_RESERVE,
     CMD_MYRESERVATIONS,
     CMD_CHANGEPASS,
+    CMD_HELP,
     CMD_UNKNOWN
 } CommandCode;
 
