@@ -30,6 +30,12 @@
 #define UID_LENGTH 6
 #define PASS_LENGTH 8
 
+#define EVENT_NAME_LENGTH 10
+#define EVENT_DATE_LENGTH 16 // "DD-MM-YYYY HH:MM"
+#define EVENT_FNAME_LENGTH 24 //(plus ‘-‘, ‘_’ and ‘.’) wth does this mean TODO
+#define EVENT_FILE_SIZE 10*10^6 // 10 MB
+#define EID_LENGTH 3
+
 #define MAX_UDP_RESPONSE_SIZE 4096 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
 #define MAX_TCP_RESPONSE_SIZE 8192 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
 // TODO VER SE PODEMOS SO METER VALORES SIMBOLICOS
@@ -74,7 +80,10 @@ typedef enum {
     ERR_TCP_INET_PTON,
     ERR_TCP_CONNECTION,
     ERR_TCP_WRITE,
-    ERR_TCP_READ
-} ErrorCode;
+    ERR_TCP_READ,
+    // vou adicionar aqui os erros do create
+    ERR_FILE_OPEN,
+    ERR_FILE_TOO_BIG,
+    } ErrorCode;
 
 #endif // __CONSTANTS_H__

@@ -14,6 +14,9 @@ int read_tcp_socket(int fd, char *buffer, size_t size);
 int handle_list(const char *input);
 int list_events();
 
+int handle_create(const char *input);
+int create_event(const char *event_name, const char *event_fname, const char *event_date, int num_atendees);
+
 /*----------UDP----------*/
 
 //udp.c
@@ -73,6 +76,8 @@ int process_input(char *input);
 
 //parser.c
 int parse_login(const char *input, char *uid_out, char *pass_out);
+int parse_create(const char *input, char *event_name_out, char *event_fname_out, char *event_date_out, int *num_atendees_out);
+
 
 //signals.c
 void handle_sig(int sig);

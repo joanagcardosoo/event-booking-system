@@ -17,7 +17,7 @@ int list_events() {
 
     status = connect_to_server(ESIP, ESPORT, &fd);
     if (status != 0) return status;
-
+    
     status = send_tcp_message(fd, "LST\n");
     if (status != 0) {
         close(fd);
