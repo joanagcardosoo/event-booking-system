@@ -33,7 +33,13 @@
 #define EVENT_NAME_LENGTH 10
 #define EVENT_DATE_LENGTH 16 // "DD-MM-YYYY HH:MM"
 #define EVENT_FNAME_LENGTH 24 //(plus ‘-‘, ‘_’ and ‘.’) wth does this mean TODO
-#define EVENT_FILE_SIZE 10*10^6 // 10 MB
+#define EVENT_FILE_MAX_SIZE 10000000 // em Bytes // 10 MB
+#define EVENT_MIN_ATTENDEES 10
+#define EVENT_MAX_ATTENDEES 999
+
+#define MAX_FSIZE_LENGTH 8 //digits
+
+#define MAX_TCP_MESSAGE_SIZE 8192 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
 #define EID_LENGTH 3
 
 #define MAX_UDP_RESPONSE_SIZE 4096 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
@@ -84,6 +90,8 @@ typedef enum {
     // vou adicionar aqui os erros do create
     ERR_FILE_OPEN,
     ERR_FILE_TOO_BIG,
+    ERR_READING_FILE,
+    ERR_FILE_EMPTY
     } ErrorCode;
 
 #endif // __CONSTANTS_H__

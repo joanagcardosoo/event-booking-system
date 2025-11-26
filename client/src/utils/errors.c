@@ -180,6 +180,30 @@ void handle_tcp_error(int error_code) {
     }
 }
 
+void handle_create_error(int error_code) {
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_FILE_TOO_BIG:
+                printf("Error: The specified file is too big.\n");
+                break;
+            case ERR_FILE_OPEN:
+                printf("Error: No such file\n");
+                break;
+            case ERR_READING_FILE:
+                printf("Error: Error reading the file.\n");
+                break;
+            case ERR_FILE_EMPTY:
+                printf("Error: The specified file is empty.\n");
+                break;
+            default:
+                printf("Error: Unknown create error occurred.\n");
+                break;
+        }
+    }
+}   
+
 void handle_list_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);

@@ -66,6 +66,20 @@ int send_tcp_message(int fd, const char *message) {
     return 0;
 }
 
+// Esta função serve para TUDO (texto e binário) SERA QUE DEVIAMOS USAR SÓ ESTA?
+int send_tcp_bytes(int fd, const char *buffer, size_t len) {
+    size_t total_written = 0;
+
+    while (total_written < len) {
+        ssize_t bytes_written = write(fd, buffer + total_written, len - total_written);
+        
+        if (bytes_written < 0) return ERR_TCP_WRITE;
+        
+        total_written += bytes_written;
+    }
+    return 0;
+}
+
 int read_tcp_socket(int fd, char *buffer, size_t size) {
     size_t bytes_read = 0;
     memset(buffer, 0, size);

@@ -2,24 +2,38 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+// A VERIFICAR:
+// SE O USER TA LOGGED IN
+// SE OS ARGS DO INPUT ESTAO CERTOS/ VÁLIDOS
+// -> EVENT_NAME - SINGLE WORD, <= EVENT_NAME_LENGTH
+// -> EVENT_FNAME - FICHEIRO EXISTE, <= EVENT_FILE_SIZE
+// -> EVENT_DATE - FORMATO "DD-MM-YYYY HH:MM", DATA VÁLIDA
+// -> NUM_ATENDEES - INTEGER, ENTRE EVENT_MIN_ATTENDEES E EVENT_MAX_ATTENDEES
+
+// FORMATO INPUT: 
+// -> CREATE event_name event_fname event_date num_atendees
+
 int handle_create(const char *input) {
-    char event_name[EVENT_NAME_LENGTH + 1]; // nao pode ter espaços (single word)
-    char event_fname[EVENT_FILE_SIZE + 1];
+    char name[EVENT_NAME_LENGTH + 1]; // nao pode ter espaços (single word)
+    char event_fname[EVENT_FNAME_LENGTH + 1];
     char event_date[EVENT_DATE_LENGTH + 1];
     int num_atendees;
     int status;
 
     // Parse input to extract event details
-    status = parse_create(input, event_name, event_fname, event_date, &num_atendees);
+    status = parse_create(input, name, event_fname, event_date, &num_atendees);
     if (status) return status;
 
-    return create_event(event_name, event_fname, event_date, num_atendees);
+    return create_event(name, event_fname, event_date, num_atendees);
 }
 
-int create_event(const char *event_name, const char *event_fname, const char *event_date, int num_atendees) {
+int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
+    char data_buffer[EVENT_FILE_MAX_SIZE]; // devia ser mem dinamica? malloc? 
     int status;
+    
+    //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN; // descomentar depois de testar e pôr o erro no errors.c
 
     status = connect_to_server(ESIP, ESPORT, &fd);
     if (status != 0) return status;
@@ -27,41 +41,49 @@ int create_event(const char *event_name, const char *event_fname, const char *ev
     FILE *file = fopen(event_fname, "rb");
     if (!file) {
         close(fd);
-        return ERR_FILE_OPEN; // TODO, ACTUALLY DEFINE THIS ERROR
+        return ERR_FILE_OPEN;
     }
 
     fseek(file, 0, SEEK_END);
     long fsize = ftell(file);
     fseek(file, 0, SEEK_SET);
 
-    if (fsize < 0 || fsize > EVENT_FILE_SIZE) {
+    if (fsize <= 0 || fsize > EVENT_FILE_MAX_SIZE) { 
         fclose(file);
         close(fd);
-        return ERR_FILE_TOO_BIG; // TODO, ACTUALLY DEFINE THIS ERROR
+        return (fsize <= 0) ? ERR_FILE_EMPTY : ERR_FILE_TOO_BIG; 
     }
 
-    // 4) Construir o header da mensagem
+    size_t bytes_read = fread(data_buffer, 1, fsize, file);
+
+    fclose(file);
+
+    if (bytes_read != fsize) {
+        close(fd);
+        return ERR_READING_FILE;
+    }
+
     // Formato:
-    // CRE UID PASS name date attendees fname fsize <seguido de Fdata>
-    char header[200]; // TODO, CONTAR BEM O TAMANHO
-    int len = snprintf(header, sizeof(header),
-                       "CRE %s %s %s %s %d %s %ld ",
-                       UID,
-                       PASSWORD,
-                       event_name,
-                       event_date,
-                       num_atendees,
-                       event_fname,
-                       fsize);
+    // CRE UID PASS name date attendees fname fsize Fdata
+    char tcp_message[MAX_TCP_MESSAGE_SIZE]; // TODO ns se este size esta bem, inventei
+    snprintf(tcp_message, sizeof(tcp_message),
+            "CRE %s %s %s %s %d %s %ld ",
+            UID,
+            PASSWORD,
+            name,
+            event_date,
+            num_atendees,
+            event_fname,
+            fsize);
 
-    if (len <= 0 || len >= (int)sizeof(header)) {
-        fclose(file);
+    // Enviar message (sem Fdata ainda)
+    status = send_tcp_message(fd, tcp_message);
+    if (status != 0) {
         close(fd);
-        return 0; // TODO DEFINE ERROR
+        return status;
     }
 
-    // 5) Enviar header (sem Fdata ainda)
-    status = send_tcp_message(fd, header);
+    status = send_tcp_bytes(fd, data_buffer, fsize);
     if (status != 0) {
         close(fd);
         return status;
@@ -72,49 +94,9 @@ int create_event(const char *event_name, const char *event_fname, const char *ev
         close(fd);
         return status;
     }
-
     close(fd);
     /*
     LIDAR COM A RESPOSTA DO SERVIDOR AQUI
-    // TODO meter isto no parser.c????
-    
-    // Token 1: Código ("RLS")
-    char *token = strtok(response, " \n");
-    if (token == NULL || strcmp(token, "RLS") != 0) {
-        return ERR_UNKNOWN_SERVER_REPLY;
-    }
-
-    // Token 2: Status ("OK" ou "NOK")
-    token = strtok(NULL, " \n");
-    if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
-
-    if (strcmp(token, "NOK") == 0) {
-        printf("No events available.\n");
-        return 0;
-    } // Meter aqui uma message no return TODO 
-    else if (strcmp(token, "OK") != 0) return ERR_UNKNOWN_SERVER_REPLY;
-
-    // Token 3...N: Lista de Eventos
-    // Formato: [ EID name state date ] (4 itens por evento)
-    
-    printf("Available Events:\n");
-
-    char *eid = strtok(NULL, " \n");
-    char *name = strtok(NULL, " \n");
-    char *state = strtok(NULL, " \n");
-    char *date = strtok(NULL, " \n");
-
-    while (eid != NULL && name != NULL && state != NULL && date != NULL) {
-        // state_to_string é a função que já fizeste para o myevents
-        printf("  - Event %s: %s (Date: %s, Status: %s)\n", 
-               eid, name, date, state_to_string(state));
-        // TODO meter esta funcao state_to_string num utils.c
-        // Ler o próximo grupo de 4
-        eid = strtok(NULL, " \n");
-        name = strtok(NULL, " \n");
-        state = strtok(NULL, " \n");
-        date = strtok(NULL, " \n");
-    }
     */
 
     return 0;

@@ -8,6 +8,7 @@
 //tcp.c
 int connect_to_server(const char *server_ip, int port, int *fd_out);
 int send_tcp_message(int fd, const char *message);
+int send_tcp_bytes(int fd, const char *buffer, size_t len);
 int read_tcp_socket(int fd, char *buffer, size_t size);
 
 //list.c
