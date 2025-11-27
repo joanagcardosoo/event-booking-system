@@ -24,23 +24,27 @@ int handle_create(const char *input) {
     status = parse_create(input, name, event_fname, event_date, &num_atendees);
     if (status) return status;
 
+    printf("Creating event: %s, %s, %s, %d\n", name, event_fname, event_date, num_atendees); // TODO remover depois de testar
+
     return create_event(name, event_fname, event_date, num_atendees);
 }
 
 int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
+    printf("In create_event function\n"); // TODO remover depois de testar
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
-    char data_buffer[EVENT_FILE_MAX_SIZE]; // devia ser mem dinamica? malloc? 
-    int status;
-    
+    char *data_buffer = malloc(EVENT_FILE_MAX_SIZE);
+    if (data_buffer == NULL) {
+        printf("Memory allocation failed\n"); // TODO remover depois de testar
+        return ERR_MEMORY_ALLOCATION;
+    }
+
     //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN; // descomentar depois de testar e pôr o erro no errors.c
 
-    status = connect_to_server(ESIP, ESPORT, &fd);
-    if (status != 0) return status;
-
-    FILE *file = fopen(event_fname, "rb");
+    FILE *file = fopen(event_fname, "rb"); // TODO este file se calhar devia estar na pasta tcp mas para isso temos de por o path: /tcp/filename
     if (!file) {
-        close(fd);
+        printf("Failed to open file: %s\n", event_fname); // TODO remover depois de testar
+        free(data_buffer);
         return ERR_FILE_OPEN;
     }
 
@@ -50,19 +54,34 @@ int create_event(const char *name, const char *event_fname, const char *event_da
 
     if (fsize <= 0 || fsize > EVENT_FILE_MAX_SIZE) { 
         fclose(file);
-        close(fd);
+        free(data_buffer);
         return (fsize <= 0) ? ERR_FILE_EMPTY : ERR_FILE_TOO_BIG; 
     }
 
     size_t bytes_read = fread(data_buffer, 1, fsize, file);
 
+    printf("\n--- DEBUG START: Conteúdo do Buffer (%ld bytes) ---\n", fsize);
+    
+    // Escreve o buffer diretamente no output do terminal
+    fwrite(data_buffer, 1, fsize, stdout); 
+    
+    printf("\n--- DEBUG END ---\n");
+
     fclose(file);
 
     if (bytes_read != fsize) {
-        close(fd);
+        free(data_buffer);
         return ERR_READING_FILE;
     }
 
+    int status;
+
+    status = connect_to_server(ESIP, ESPORT, &fd);
+
+    if (status != 0) {
+        free(data_buffer);
+        return status;
+    }
     // Formato:
     // CRE UID PASS name date attendees fname fsize Fdata
     char tcp_message[MAX_TCP_MESSAGE_SIZE]; // TODO ns se este size esta bem, inventei
@@ -79,21 +98,27 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     // Enviar message (sem Fdata ainda)
     status = send_tcp_message(fd, tcp_message);
     if (status != 0) {
+        free(data_buffer);
         close(fd);
         return status;
     }
 
+    // Enviar Fdata
     status = send_tcp_bytes(fd, data_buffer, fsize);
     if (status != 0) {
+        free(data_buffer);
         close(fd);
         return status;
     }
+
+    free(data_buffer);
 
     status = read_tcp_socket(fd, response, sizeof(response));
     if (status != 0) {
         close(fd);
         return status;
     }
+
     close(fd);
     /*
     LIDAR COM A RESPOSTA DO SERVIDOR AQUI

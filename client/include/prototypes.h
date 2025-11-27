@@ -16,7 +16,7 @@ int handle_list(const char *input);
 int list_events();
 
 int handle_create(const char *input);
-int create_event(const char *event_name, const char *event_fname, const char *event_date, int num_atendees);
+int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees);
 
 /*----------UDP----------*/
 

@@ -23,6 +23,7 @@
 
 #define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
 #define MAX_PORT 65535
+#define MAX_INPUT_SSCANF 100 // TODO arranjar um nr menos estranho para BUE
 
 #define TV_SEC 5
 #define TV_USEC 0
@@ -36,6 +37,8 @@
 #define EVENT_FILE_MAX_SIZE 10000000 // em Bytes // 10 MB
 #define EVENT_MIN_ATTENDEES 10
 #define EVENT_MAX_ATTENDEES 999
+
+#define FNAME_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_." // ALPHANUMERIC + '-','_','.'
 
 #define MAX_FSIZE_LENGTH 8 //digits
 
@@ -89,9 +92,14 @@ typedef enum {
     ERR_TCP_READ,
     // vou adicionar aqui os erros do create
     ERR_FILE_OPEN,
+    ERR_MEMORY_ALLOCATION,
     ERR_FILE_TOO_BIG,
     ERR_READING_FILE,
-    ERR_FILE_EMPTY
+    ERR_FILE_EMPTY,
+    ERR_INVALID_EVENT_NAME,
+    ERR_INVALID_EVENT_FNAME,
+    ERR_INVALID_EVENT_DATE,
+    ERR_INVALID_NUM_ATENDEES,
     } ErrorCode;
 
 #endif // __CONSTANTS_H__

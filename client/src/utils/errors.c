@@ -188,6 +188,9 @@ void handle_create_error(int error_code) {
             case ERR_FILE_TOO_BIG:
                 printf("Error: The specified file is too big.\n");
                 break;
+            case ERR_MEMORY_ALLOCATION: 
+                printf("Error: Memory allocation failed.\n");
+                break;
             case ERR_FILE_OPEN:
                 printf("Error: No such file\n");
                 break;
@@ -196,6 +199,24 @@ void handle_create_error(int error_code) {
                 break;
             case ERR_FILE_EMPTY:
                 printf("Error: The specified file is empty.\n");
+                break;
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+                break;
+            case ERR_INVALID_EVENT_NAME:
+                printf("Error: Invalid event name.\n");
+                break;
+            case ERR_INVALID_EVENT_FNAME:
+                printf("Error: Invalid event filename.\n");
+                break;
+            case ERR_INVALID_EVENT_DATE:
+                printf("Error: Invalid event date.\n");
+                break;
+            case ERR_INVALID_NUM_ATENDEES:
+                printf("Error: Invalid number of attendees.\n");
                 break;
             default:
                 printf("Error: Unknown create error occurred.\n");
