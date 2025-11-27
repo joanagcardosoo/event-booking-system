@@ -13,7 +13,7 @@ int connect_to_server(const char *server_ip, int server_port, int *fd_out) {
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return ERR_TCP_SOCKET_CREATION;
 
-    // TODO ver se queremos fzr  o timeout
+    // TODO ver se queremos fzr  o timeout, NAO É NECESSARIO SEGUNDO O BRANQUINHO, É OK USAR MAS N E OBRIGATORIO E A CONECXAO DEVE SE FECHAR SE FOR PERDIDA
     /*    // Configuração do tempo de timeout para recepção
     timeout.tv_sec = TV_SEC;
     timeout.tv_usec = TV_USEC;
@@ -66,7 +66,7 @@ int send_tcp_message(int fd, const char *message) {
     return 0;
 }
 
-// Esta função serve para TUDO (texto e binário) SERA QUE DEVIAMOS USAR SÓ ESTA?
+// Esta função serve para TUDO (texto e binário) SERA QUE DEVIAMOS USAR SÓ ESTA? TODO
 int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     size_t total_written = 0;
 

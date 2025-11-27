@@ -39,5 +39,5 @@ int logout() {
     // The result of the request should be displayed: successful logout, unknown user,
     // or user not logged in. 
 
-    return 0; // TODO a funcao nao deve retornar 0 se for um incorrect logout attempt, mudar isto
+    return 0; // TODO a funcao nao deve retornar 0 se for um incorrect logout attempt, mudar isto, meter esse erro a dar prints no errors.c
 }

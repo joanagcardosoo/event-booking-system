@@ -6,7 +6,7 @@ int handle_list(const char *input) {
     if (strcmp(input, "list") != 0) 
         return ERR_TOO_MANY_ARGS;
     // DEVO REVER ESTA LOGICA PQ ELE NAO ACEITA ESPACOS APOS O COMANDO POR EXEMPLO "LIST " DIZ TOO MANY ARGUMENTS TODO
-
+    // TODO pode aceitar espacos a mais ou nao aceitar, e como quisermos, mas o tejo é capaz de ser rigido com isto
     return list_events();
 }
 

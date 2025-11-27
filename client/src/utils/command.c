@@ -5,7 +5,7 @@
 CommandCode get_command_code(const char *command_str) {
     
     char command_word[MAX_COMMAND_SIZE]; // Buffer para a palavra do comando
-
+    // TODO dar erro se o comando for maior que max command size, e faz isto pros outros max todos no projeto
     if (sscanf(command_str, "%1023s", command_word) != 1)
         return CMD_UNKNOWN;
 

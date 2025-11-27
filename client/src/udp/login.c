@@ -47,7 +47,7 @@ int login(const char *uid, const char *password) {
     } 
     else if (strcmp(resp, "NOK") == 0)
         printf("Incorrect password.\n");
-        // isto é WRONG PASSWORD TODO, meter no errors.
+        // isto é WRONG PASSWORD TODO, meter no errors. ATÉ POSSO VERIFICAR ESTE ERRO NO MEU PROPRIO CLIENT GUARDANDO AS CREDENCIAIS EM QUE ESTOU LOGADO TODO
     else 
         return ERR_UNKNOWN_SERVER_REPLY;
 

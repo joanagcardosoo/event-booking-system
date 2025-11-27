@@ -44,7 +44,7 @@ void resolve_hostname(const char *hostname) {
     if (status) {
         fprintf(stderr, "Error: Unable to resolve hostname %s\n", hostname);
         exit(EXIT_FAILURE);
-    } // TODO METER PRINTS DE ERRO NO ERRORS.C, isto pro projeto todo
+    } // TODO METER PRINTS DE ERRO NO ERRORS.C, isto pro projeto inteiro
 
     struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
 

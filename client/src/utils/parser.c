@@ -3,33 +3,29 @@
 #include "../../include/globals.h"
 
 int parse_login(const char *input, char *uid_out, char *pass_out) {
-    
-    char dummy[2]; // Para capturar argumentos extras
-    int items_parsed;
 
-    items_parsed = sscanf(input, "%*s %6s %8s %1s", uid_out, pass_out, dummy);
+    char temp_uid[256];
+    char temp_pass[256]; // DIZER QUE 256 É UM NUMERO HIPOTETICO SUFICIENTE
+    char dummy[256]; // Para apanhar lixo extra
 
-    if (items_parsed < 2) {
-        return ERR_TOO_FEW_ARGS; // estes erros nao estao a ser imprimidos ns porque TODO
-    }
+    int items_parsed = sscanf(input, "%*s %255s %255s %255s", temp_uid, temp_pass, dummy);
 
-    if (items_parsed > 2) {
-        return ERR_TOO_MANY_ARGS;
-    }
+    if (items_parsed < 2) return ERR_TOO_FEW_ARGS;
 
-    // UID: 6 dígitos numéricos
-    if (strspn(uid_out, NUMERIC) != UID_LENGTH || strlen(uid_out) != UID_LENGTH) {
+    if (items_parsed > 2) return ERR_TOO_MANY_ARGS;
+
+    // Validação UID: Tem de ter tamanho 6 e ser numérico
+    if (strlen(temp_uid) != UID_LENGTH || strspn(temp_uid, NUMERIC) != UID_LENGTH)
         return ERR_INVALID_UID;
-    }
 
-    // Password: 8 caracteres alfanuméricos
-    if (strspn(pass_out, ALPHANUMERIC) != PASS_LENGTH || strlen(pass_out) != PASS_LENGTH) {
+    // Validação Password: Tem de ter tamanho 8 e ser alfanumérica
+    if (strlen(temp_pass) != PASS_LENGTH || strspn(temp_pass, ALPHANUMERIC) != PASS_LENGTH)
         return ERR_INVALID_PASS;
-    }
 
+    strcpy(uid_out, temp_uid);
+    strcpy(pass_out, temp_pass);
 
-    // TODO ISTO NAO FUNCIONA SE HOUVER DEMASIADOS CARACTERES
-    return 0;   
+    return 0;
 }
 
 int parse_create(const char *input,

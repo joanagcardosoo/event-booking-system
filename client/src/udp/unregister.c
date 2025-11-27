@@ -30,7 +30,6 @@ int unregister() {
         LOGGED_IN = FALSE;
         memset(UID, 0, sizeof(UID));
         memset(PASSWORD, 0, sizeof(PASSWORD));
-        // TODO perguntar ao branquinho: Será que quero chamar o logout antes de dar unregister, ou só fazer aqui isto internamente?
     } 
     else if (strcmp(resp, "NOK") == 0) 
         printf("User was not logged in.\n");

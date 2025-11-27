@@ -19,12 +19,13 @@ int myevents() {
     char *eid;
     char *state;
 
-    //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
+    if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
     // este not logged in nao é necessario pq o server ja trata disso
     // mas quero perguntar ao branquinho se mais vale ter isto aqui para
     // evitar mandar mensagens desnecessarias ao server ou se basta ter no server
     // , isto para todos os comandos em que faço verificacoes antes de enviar pro server
     // se for pra verificar aqui ver tb se a password e o uid estao correctos TODO
+    // O BRAQNUINHO DISSE QUE PODIA SER FEITO NOS DOIS LADOS,  NAO HA RAZAO PRA NAO VERIFICAR
     snprintf(udp_message, sizeof(udp_message), "LME %s %s\n", UID, PASSWORD);
 
     status = send_udp_message(ESIP, ESPORT, udp_message, udp_response, sizeof(udp_response));

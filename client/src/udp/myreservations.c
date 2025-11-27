@@ -19,8 +19,8 @@ int myreservations() {
     char *date;
     char *value;
 
-    //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
-    // TODO ver comentário em myevents.c sobre isto
+    if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
+    // TODO VERIFICAR TB OS OUTROS ERROS QUE O SERVER PODE RETORNAR, ANTES DE MANDAR PRO SERVER PRA GARANTIR CONSISTENCIA EM AMBOS OS LADOS, a pass word n é necessário verificar
 
     snprintf(udp_message, sizeof(udp_message), "LMR %s %s\n", UID, PASSWORD);
 
@@ -53,8 +53,8 @@ int myreservations() {
     
     eid = strtok(NULL, " \n");
     date = strtok(NULL, " \n");
-    value = strtok(NULL, " \n"); // TODO numero entre 1 e 999, será que tenho que verificar isto no client ou no server?
-
+    value = strtok(NULL, " \n");
+    // TODO verificar que o numero está entre 1 e 999, o braqnuinho disse pra verificar
     printf("Booked events:\n");
     
     while (eid != NULL && date != NULL && value != NULL) {

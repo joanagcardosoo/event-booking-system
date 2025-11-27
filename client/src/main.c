@@ -16,8 +16,7 @@ int main(int argc, char *argv[]) {
     CommandCode command;
 
     signal(SIGINT, handle_sig);
-    signal(SIGPIPE, SIG_IGN); // NAO SEI SE QUERO ISTO NO CLIENT DUVIDO TODO
-    //signal(SIGTSTP, handle_sig); devemos dar handle do controlz ??? TODO
+    signal(SIGPIPE, SIG_IGN); // NAO SEI SE QUERO ISTO NO CLIENT DUVIDO TODO, o braqnuinho disse que se o servidor fechar entao tenho que fazer um handle sig para caso o servidor fechar entao o client tambem se limpa todo e fecha-se tambem
 
     load_address(argc, argv);
 
