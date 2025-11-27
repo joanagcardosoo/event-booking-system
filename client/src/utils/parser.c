@@ -4,11 +4,11 @@
 
 int parse_login(const char *input, char *uid_out, char *pass_out) {
 
-    char temp_uid[256];
-    char temp_pass[256]; // DIZER QUE 256 É UM NUMERO HIPOTETICO SUFICIENTE
-    char dummy[256]; // Para apanhar lixo extra
+    char temp_uid[MAX_INPUT_SSCANF];
+    char temp_pass[MAX_INPUT_SSCANF]; // DIZER QUE 256 É UM NUMERO HIPOTETICO SUFICIENTE
+    char dummy[2]; // Para apanhar lixo extra
 
-    int items_parsed = sscanf(input, "%*s %255s %255s %255s", temp_uid, temp_pass, dummy);
+    int items_parsed = sscanf(input, "%*s %255s %255s %1s", temp_uid, temp_pass, dummy);
 
     if (items_parsed < 2) return ERR_TOO_FEW_ARGS;
 
@@ -28,24 +28,19 @@ int parse_login(const char *input, char *uid_out, char *pass_out) {
     return 0;
 }
 
-int parse_create(const char *input,
-                 char *event_name_out,
-                 char *event_fname_out,
-                 char *event_date_out,
-                 int *num_atendees_out)
-{
-    char dummy[2];
+int parse_create(const char *input, char *event_name_out, char *event_fname_out, char *event_date_out, int *num_atendees_out) {
+    
     char event_name[MAX_INPUT_SSCANF]; // para poder pôr 1 extra no sscanf e ver se há chars a mais em cada token + \0
     char event_fname[MAX_INPUT_SSCANF];
     char date_part[MAX_INPUT_SSCANF];
     char time_part[MAX_INPUT_SSCANF];
     char num_atendees_str[MAX_INPUT_SSCANF];
-    int items_parsed;
+    char dummy[2];
 
     // devia estar a verificar se entre DD-MM-YYYY HH:MM há 1 só espaço? TODO
-    items_parsed = sscanf(
+    int items_parsed = sscanf(
         input,
-        "%*s %99s %99s %99s %99s %99s %1s",
+        "%*s %255s %255s %255s %255s %255s %1s",
         event_name,
         event_fname,
         date_part,
@@ -56,22 +51,13 @@ int parse_create(const char *input,
 
     printf("Items parsed: %d\n", items_parsed); // TODO remover depois de testar
 
-    if (items_parsed < 5) {
-        printf("Items parsed less than 5\n"); // TODO remover depois de testar
-        return ERR_TOO_FEW_ARGS;
-    }           
-    if (items_parsed > 5)  {
-        printf("Items parsed more than 5\n"); // TODO remover depois de testar
-        return ERR_TOO_MANY_ARGS;
-    }
+    if (items_parsed < 5) return ERR_TOO_FEW_ARGS; 
+
+    if (items_parsed > 5) return ERR_TOO_MANY_ARGS;
 
     size_t name_len = strlen(event_name);
-    if (name_len > EVENT_NAME_LENGTH ||
-        name_len == 0 || 
-        strspn(event_name, ALPHANUMERIC) != name_len ) {
-        printf("Invalid event name length or characters\n"); // TODO remover depois de testar
+    if (name_len > EVENT_NAME_LENGTH || name_len == 0 || strspn(event_name, ALPHANUMERIC) != name_len) // TODO verificar se este if esta correto 
         return ERR_INVALID_EVENT_NAME;
-    }
 
     strcpy(event_name_out, event_name);
 
@@ -93,6 +79,7 @@ int parse_create(const char *input,
  
     // TODO devia verificar se o ficheiro fname existe aqui? e já agora se tem as dimensoes certas?
     // ou posso deixar para a create_event? já que lá ja vou ter de abrir o ficheiro de qualquer maneira
+    // SOLUCAO DO CHAT: DEIXAR PRO CREATE EVENTS : TODO
 
     int DD, MM, YYYY, hh, mm;
 

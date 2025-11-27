@@ -17,6 +17,7 @@ int myreservations() {
     char *token;
     char *eid;
     char *date;
+    char *time;
     char *value;
 
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
@@ -53,15 +54,27 @@ int myreservations() {
     
     eid = strtok(NULL, " \n");
     date = strtok(NULL, " \n");
+    time = strtok(NULL, " \n");
     value = strtok(NULL, " \n");
     // TODO verificar que o numero está entre 1 e 999, o braqnuinho disse pra verificar
     printf("Booked events:\n");
-    
-    while (eid != NULL && date != NULL && value != NULL) {
-        printf("  - Event %s: Date %s, %s seat(s)\n", eid, date, value);
+    // TODO AQUI DEVO METER SEGUNDOS ? NO ENUNCIADO FALA EM HH:MM:SS NESTE
+    while (eid != NULL && date != NULL && time != NULL && value != NULL) {
+        /*
+        // (O teu TODO): Verificar se value está entre 1 e 999
+        // Nota: value é string, usamos atoi para validar logicamente
+        int seats = atoi(value);
+        if (seats < 1 || seats > 999) {
+            // Se o servidor mandar algo inválido, podemos avisar mas mostramos na mesma
+            printf("  (Warning: Invalid seat count received from server)\n");
+        }
+        */
+        
+        printf("  - Event %s: Date %s %s, %s seat(s)\n", eid, date, time, value);
         
         eid = strtok(NULL, " \n");
         date = strtok(NULL, " \n");
+        time = strtok(NULL, " \n");
         value = strtok(NULL, " \n");
     }
     return 0;

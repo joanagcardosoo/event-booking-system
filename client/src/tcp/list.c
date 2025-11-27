@@ -55,21 +55,23 @@ int list_events() {
     
     printf("Available Events:\n");
 
-    char *eid = strtok(NULL, " \n");
+    char *eid = strtok(NULL, " \n"); // TODO QUERO DECLARAR ISTO AQUI OU EM  CIMA, FAZER O MESMO QUE NO MYR E NO MYE
     char *name = strtok(NULL, " \n");
     char *state = strtok(NULL, " \n");
     char *date = strtok(NULL, " \n");
+    char *time = strtok(NULL, " \n");
 
-    while (eid != NULL && name != NULL && state != NULL && date != NULL) {
+    while (eid != NULL && name != NULL && state != NULL && date != NULL && time != NULL) {
         // state_to_string é a função que já fizeste para o myevents
-        printf("  - Event %s: %s (Date: %s, Status: %s)\n", 
-               eid, name, date, state_to_string(state));
+        printf("  - Event %s: %s (Date: %s %s, Status: %s)\n", 
+               eid, name, date, time, state_to_string(state));
         // TODO meter esta funcao state_to_string num utils.c
-        // Ler o próximo grupo de 4
+        // Ler o próximo grupo de 5
         eid = strtok(NULL, " \n");
         name = strtok(NULL, " \n");
         state = strtok(NULL, " \n");
         date = strtok(NULL, " \n");
+        time = strtok(NULL, " \n");
     }
 
     return 0;

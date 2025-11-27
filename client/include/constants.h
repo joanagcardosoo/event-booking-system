@@ -23,7 +23,7 @@
 
 #define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
 #define MAX_PORT 65535
-#define MAX_INPUT_SSCANF 100 // TODO arranjar um nr menos estranho para BUE
+#define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
 
 #define TV_SEC 5
 #define TV_USEC 0
@@ -33,12 +33,12 @@
 
 #define EVENT_NAME_LENGTH 10
 #define EVENT_DATE_LENGTH 16 // "DD-MM-YYYY HH:MM"
-#define EVENT_FNAME_LENGTH 24 //(plus ‘-‘, ‘_’ and ‘.’) wth does this mean TODO
+#define EVENT_FNAME_LENGTH 24 //(plus ‘-‘, ‘_’ and ‘.’) wth does this mean TODO perguntar ao braqnuinho
 #define EVENT_FILE_MAX_SIZE 10000000 // em Bytes // 10 MB
 #define EVENT_MIN_ATTENDEES 10
 #define EVENT_MAX_ATTENDEES 999
 
-#define FNAME_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_." // ALPHANUMERIC + '-','_','.'
+#define FNAME_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_." // ALPHANUMERIC + '-','_','.' TODO VER SE QUEREMOS
 
 #define MAX_FSIZE_LENGTH 8 //digits
 

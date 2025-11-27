@@ -188,7 +188,7 @@ void handle_create_error(int error_code) {
             case ERR_FILE_TOO_BIG:
                 printf("Error: The specified file is too big.\n");
                 break;
-            case ERR_MEMORY_ALLOCATION: 
+            case ERR_MEMORY_ALLOCATION:  // TODO METER ESTE TIPO DE ERRO NUMA FUNCAO A PARTE DE ERROS DE ALOCACAO DE MEMORIA
                 printf("Error: Memory allocation failed.\n");
                 break;
             case ERR_FILE_OPEN:
@@ -207,7 +207,7 @@ void handle_create_error(int error_code) {
                 printf("Error: Too many arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
                 break;
             case ERR_INVALID_EVENT_NAME:
-                printf("Error: Invalid event name.\n");
+                printf("Error: Invalid event name.\n"); // TODO dizer os formatos certos que as coisas devem ser, PARA TUDO NO PROJETO
                 break;
             case ERR_INVALID_EVENT_FNAME:
                 printf("Error: Invalid event filename.\n");
@@ -263,3 +263,5 @@ void handle_exit_error(int error_code) {
             break;
     }
 }
+
+// TODO DEVO FAZER UM ERRO PARA DATA INCORRETA ?

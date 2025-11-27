@@ -17,29 +17,25 @@ int handle_create(const char *input) {
     char name[EVENT_NAME_LENGTH + 1]; // nao pode ter espaços (single word)
     char event_fname[EVENT_FNAME_LENGTH + 1];
     char event_date[EVENT_DATE_LENGTH + 1];
-    int num_atendees;
+    int num_atendees; // entre 10 e 999 TODO ver se verificamos isto
     int status;
 
     // Parse input to extract event details
     status = parse_create(input, name, event_fname, event_date, &num_atendees);
     if (status) return status;
 
-    printf("Creating event: %s, %s, %s, %d\n", name, event_fname, event_date, num_atendees); // TODO remover depois de testar
+    printf("Creating event: %s, %s, %s, %d\n", name, event_fname, event_date, num_atendees); // TODO remover depois de testar, debug print
 
     return create_event(name, event_fname, event_date, num_atendees);
 }
 
 int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
-    printf("In create_event function\n"); // TODO remover depois de testar
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
     char *data_buffer = malloc(EVENT_FILE_MAX_SIZE);
-    if (data_buffer == NULL) {
-        printf("Memory allocation failed\n"); // TODO remover depois de testar
-        return ERR_MEMORY_ALLOCATION;
-    }
+    if (data_buffer == NULL) return ERR_MEMORY_ALLOCATION;
 
-    //if (!LOGGED_IN) return ERR_NOT_LOGGED_IN; // descomentar depois de testar e pôr o erro no errors.c
+    if (!LOGGED_IN) return ERR_NOT_LOGGED_IN; // descomentar depois de testar e pôr o erro no errors.c
 
     FILE *file = fopen(event_fname, "rb"); // TODO este file se calhar devia estar na pasta tcp mas para isso temos de por o path: /tcp/filename
     if (!file) {
@@ -124,5 +120,9 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     LIDAR COM A RESPOSTA DO SERVIDOR AQUI
     */
 
+    // O GEMINI DEIXOU ME VARIAS CENAS PRA MELHORAR,
+    // AGR TOU A BEBER , QD TIVER MENOS ALCOOLIZADO VEJO
+    // MAS EM GERAL YA TA FIXE, E AMNH POSSO FAZERR A PARTE DE
+    //LIDAR COM A RESPOSTA DO SERVER SE TIVER TEMPO
     return 0;
 }
