@@ -127,7 +127,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     FILE *file;
     int status;
 
-        // isto vem do parser: TODO devia verificar se o ficheiro fname existe aqui? e já agora se tem as dimensoes certas?
+    // isto vem do parser: TODO devia verificar se o ficheiro fname existe aqui? e já agora se tem as dimensoes certas?
     // ou posso deixar para a create_event? já que lá ja vou ter de abrir o ficheiro de qualquer maneira
     // SOLUCAO DO CHAT: DEIXAR PRO CREATE EVENTS : TODO
 
@@ -136,10 +136,8 @@ int create_event(const char *name, const char *event_fname, const char *event_da
 
     // 2. Abrir Ficheiro e Medir Tamanho
     file = fopen(event_fname, "rb"); // rb é CRUCIAL para imagens/pdf
-    if (!file) {
-        printf("Error: File not found '%s'\n", event_fname);
-        return -5; // Usa um código apropriado
-    }
+    if (!file) return ERR_FILE_OPEN;
+    // TODO VER SE FOPEN RETORNAR NAO 0 EM ERRO
 
     fseek(file, 0, SEEK_END);
     fsize = ftell(file);
@@ -148,7 +146,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     // Validações de tamanho (PDF limite: 10MB) TODO
     if (fsize > 10 * 1024 * 1024) { 
         fclose(file);
-        return -5; 
+        return ERR_FILE_TOO_BIG; 
     }
 
     // 3. Alocar buffer do tamanho EXATO do ficheiro (Otimização)
