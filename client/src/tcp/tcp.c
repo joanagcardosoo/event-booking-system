@@ -51,22 +51,6 @@ int connect_to_server(const char *server_ip, int server_port, int *fd_out) {
     return 0; 
 }
 
-// TODO mudar o nome de message pra socket ????
-int send_tcp_message(int fd, const char *message) {
-    size_t total_written = 0;
-    size_t message_length = strlen(message);
-
-    while (total_written < message_length) {
-        ssize_t bytes_written = write(fd, message + total_written, message_length - total_written);
-        
-        if (bytes_written < 0) return ERR_TCP_WRITE;
-        
-        total_written += bytes_written;
-    }
-    return 0;
-}
-
-// Esta função serve para TUDO (texto e binário) SERA QUE DEVIAMOS USAR SÓ ESTA? TODO
 int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     size_t total_written = 0;
 

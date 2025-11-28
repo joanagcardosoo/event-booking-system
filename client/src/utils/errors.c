@@ -183,8 +183,27 @@ void handle_tcp_error(int error_code) {
 void handle_create_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
+    else if (error_code >= ERR_INVALID_DATE_FORMAT && error_code <= ERR_DATE_IN_PAST)
+        handle_time_error(error_code);
     else {
         switch (error_code) {
+            // Parser Errors TODO APAGAR ESTA LINHA
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+                break;
+            case ERR_INVALID_EVENT_NAME:
+                printf("Error: Invalid event name. Must be up to 10 alphanumeric characters.\n");
+                break;            
+            case ERR_INVALID_EVENT_FNAME:
+                printf("Error: Invalid filename. Max 24 chars, must have a 3-letter extension (e.g., .txt).\n");
+                break;            
+            case ERR_INVALID_NUM_ATENDEES:
+                printf("Error: Invalid number of attendees. Must be an integer between 10 and 999.\n");
+                break;
+            // Create Event Errors TODO APAGAR ESTA LINHA, VER ISTO QUE AINDA N VI
             case ERR_FILE_TOO_BIG:
                 printf("Error: The specified file is too big.\n");
                 break;
@@ -200,23 +219,14 @@ void handle_create_error(int error_code) {
             case ERR_FILE_EMPTY:
                 printf("Error: The specified file is empty.\n");
                 break;
-            case ERR_TOO_FEW_ARGS:
-                printf("Error: Too few arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You must be logged in to create an event.\n");
                 break;
-            case ERR_TOO_MANY_ARGS:
-                printf("Error: Too many arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
+            case ERR_WRONG_PASSWORD:
+                printf("Error: Wrong password.\n");
                 break;
-            case ERR_INVALID_EVENT_NAME:
-                printf("Error: Invalid event name.\n"); // TODO dizer os formatos certos que as coisas devem ser, PARA TUDO NO PROJETO
-                break;
-            case ERR_INVALID_EVENT_FNAME:
-                printf("Error: Invalid event filename.\n");
-                break;
-            case ERR_INVALID_EVENT_DATE:
-                printf("Error: Invalid event date.\n");
-                break;
-            case ERR_INVALID_NUM_ATENDEES:
-                printf("Error: Invalid number of attendees.\n");
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during create.\n");
                 break;
             default:
                 printf("Error: Unknown create error occurred.\n");
@@ -264,4 +274,31 @@ void handle_exit_error(int error_code) {
     }
 }
 
-// TODO DEVO FAZER UM ERRO PARA DATA INCORRETA ?
+void handle_time_error(int error_code) {
+    switch (error_code) {
+        case ERR_INVALID_DATE_FORMAT:
+            printf("Error: Invalid date format. Please use: dd-mm-yyyy hh:mm\n");
+            break;
+        case ERR_INVALID_DAY:
+            printf("Error: Invalid day. Must be between 1 and the maximum days for the given month.\n");
+            break;
+        case ERR_INVALID_MONTH:
+            printf("Error: Invalid month. Must be between 01 and 12.\n");
+            break;
+        case ERR_INVALID_YEAR: // TODO PERGUNTAR SE O MEU LIMITE É OOK E SE É OK TER ISTO NO ERROR
+            printf("Error: Invalid year. Must be between 1900 and 3000.\n");
+            break;
+        case ERR_INVALID_HOUR:
+            printf("Error: Invalid hour. Must be between 00 and 23.\n");
+            break;
+        case ERR_INVALID_MINUTE:
+            printf("Error: Invalid minute. Must be between 00 and 59.\n");
+            break;
+        case ERR_DATE_IN_PAST:
+            printf("Error: You cannot schedule an event in the past.\n");
+            break;
+        default:
+            printf("Error: Unknown time validation error occurred (%d).\n", error_code);
+            break;
+    }
+}

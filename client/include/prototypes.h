@@ -7,7 +7,6 @@
 
 //tcp.c
 int connect_to_server(const char *server_ip, int port, int *fd_out);
-int send_tcp_message(int fd, const char *message);
 int send_tcp_bytes(int fd, const char *buffer, size_t len);
 int read_tcp_socket(int fd, char *buffer, size_t size);
 
@@ -26,7 +25,6 @@ int send_udp_message(const char *server_ip, int port, const char *message, char 
 //login.c
 int handle_login(const char *input);
 int login(const char *uid, const char *password);
-void login_response(const char *resp, const char *uid, const char *password);
 
 //logout.c
 int handle_logout(const char *input);
@@ -64,9 +62,11 @@ void handle_myevents_error(int error_code);
 void handle_myreservations_error(int error_code);
 void handle_unregister_error(int error_code);
 void handle_tcp_error(int error_code);
+void handle_create_error(int error_code);
 void handle_list_error(int error_code);
 void handle_connection_error(int error_code);
 void handle_exit_error(int error_code);
+void handle_time_error(int error_code);
 
 //exit.c
 int handle_exit(const char *input);
@@ -82,6 +82,12 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
 
 //signals.c
 void handle_sig(int sig);
+
+//time.c
+int is_leap_year(int year);
+int get_days_in_month(int month, int year);
+int validate_datetime(const char *date_str, const char *time_str, int check_future);
+
 
 /*----------EXTRA----------*/
 

@@ -14,11 +14,13 @@ int list_events() {
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
     int status;
+    const char *message;
 
     status = connect_to_server(ESIP, ESPORT, &fd);
     if (status != 0) return status;
     
-    status = send_tcp_message(fd, "LST\n");
+    message = "LST\n";
+    status = send_tcp_bytes(fd, message, strlen(message));
     if (status != 0) {
         close(fd);
         return status;

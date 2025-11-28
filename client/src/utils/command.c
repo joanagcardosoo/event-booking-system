@@ -45,9 +45,7 @@ int process_command(CommandCode command, const char *input) {
             break;
         case CMD_CREATE:
             status = handle_create(input);
-            //if (status) handle_create_error(status);
-            //break;
-            //printf("Processing CREATE command with input: %s\n", input);
+            if (status) handle_create_error(status);
             break;
         case CMD_CLOSE:
             printf("Processing CLOSE command with input: %s\n", input);

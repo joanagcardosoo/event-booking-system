@@ -50,6 +50,8 @@
 // TODO VER SE PODEMOS SO METER VALORES SIMBOLICOS
 // TODO O BRANQUINHO DISSE Q PODIAMOS USAR VALORES SIMBOLICOS, BORA SO METER UM COMMENT A AVISAR
 
+#define CHECK_FUTURE 1 // nao sei se é fixe ter isto so aqui como umn define TODO
+
 typedef enum {
     CMD_EXIT = -1, // -1 so it does not clash with any error code
     CMD_LOGIN,
@@ -99,8 +101,16 @@ typedef enum {
     ERR_FILE_EMPTY,
     ERR_INVALID_EVENT_NAME,
     ERR_INVALID_EVENT_FNAME,
-    ERR_INVALID_EVENT_DATE,
+    ERR_INVALID_EVENT_DATE, // TODO tirar isto
     ERR_INVALID_NUM_ATENDEES,
+    // Time related errors
+    ERR_INVALID_DATE_FORMAT,  // Formato errado (não é dd-mm-yyyy hh:mm)
+    ERR_INVALID_DAY,          // Dia fora do intervalo (ex: 32)
+    ERR_INVALID_MONTH,        // Mês fora do intervalo (ex: 13)
+    ERR_INVALID_YEAR,         // Ano inválido (ex: passado ou muito longe)
+    ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
+    ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
+    ERR_DATE_IN_PAST
     } ErrorCode;
 
 #endif // __CONSTANTS_H__
