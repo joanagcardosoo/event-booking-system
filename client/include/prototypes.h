@@ -14,8 +14,13 @@ int read_tcp_socket(int fd, char *buffer, size_t size);
 int handle_list(const char *input);
 int list_events();
 
+//create.c
 int handle_create(const char *input);
 int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees);
+
+//close.c
+int handle_close(const char *input);
+int close_event(const char* eid);
 
 /*----------UDP----------*/
 
@@ -78,7 +83,7 @@ int process_input(char *input);
 //parser.c
 int parse_login(const char *input, char *uid_out, char *pass_out);
 int parse_create(const char *input, char *event_name_out, char *event_fname_out, char *event_date_out, int *num_atendees_out);
-
+int parse_close(const char *input,  char *eid_out);
 
 //signals.c
 void handle_sig(int sig);

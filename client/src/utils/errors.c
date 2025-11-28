@@ -235,6 +235,46 @@ void handle_create_error(int error_code) {
     }
 }   
 
+// nao faco ideia se isto ta bem foi o copilot e n vi TODO rever
+void handle_close_error(int error_code) {  
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during close.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You are not logged in.\n");
+                break;
+            case ERR_UNKNOWN_UID_OR_WRONG_PASS:
+                printf("Error: Unknown UID or wrong password.\n");
+                break;
+            case ERR_UNKNOWN_EVENT:
+                printf("Error: Unknown event.\n");
+                break;
+            case ERR_EVENT_NOT_BY_UID:
+                printf("Error: Event not created by your UID.\n");
+                break;
+            case ERR_SOLD_OUT:
+                printf("Error: Event is sold out.\n");
+                break;
+            case ERR_PAST_EVENT:
+                printf("Error: Cannot close a past event.\n");
+                break;
+            case ERR_EVENT_ALREADY_CLOSED:
+                printf("Error: Event is already closed.\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'close'. Usage: close <EID>\n");
+                break;
+            default:
+                printf("Error: Unknown close error occurred.\n");
+                break;
+        }
+    }
+}
+
 void handle_list_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);

@@ -110,7 +110,16 @@ typedef enum {
     ERR_INVALID_YEAR,         // Ano inválido (ex: passado ou muito longe)
     ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
     ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
-    ERR_DATE_IN_PAST
+    ERR_DATE_IN_PAST,
+    // erros do close
+    ERR_UNKNOWN_UID_OR_WRONG_PASS,
+    ERR_UNKNOWN_EVENT,
+    ERR_EVENT_NOT_BY_UID,
+    ERR_SOLD_OUT,
+    ERR_PAST_EVENT,
+    ERR_EVENT_ALREADY_CLOSED,
+    // Erros do parse close
+    ERR_INVALID_EID
     } ErrorCode;
 
 #endif // __CONSTANTS_H__

@@ -74,3 +74,23 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
 
     return 0;
 }
+
+int parse_close(const char *input, char *eid_out) {
+    char eid_str[MAX_INPUT_SSCANF];
+    char dummy[2];
+
+    int items_parsed = sscanf(input, "%*s %255s %1s", eid_str, dummy);
+
+    if (items_parsed < 1) return ERR_TOO_FEW_ARGS;
+    if (items_parsed > 1) return ERR_TOO_MANY_ARGS;
+
+    if (strlen(eid_str) != 3 || strspn(eid_str, NUMERIC) != strlen(eid_str))
+        return ERR_INVALID_EID; // ESTE ERRO ESTA POR DEFINIR AINDA
+
+    int eid_int = atoi(eid_str);
+    if (eid_int < 0 || eid_int > 999)
+        return ERR_INVALID_EID;
+    strcpy(eid_out, eid_str);
+
+    return 0;
+}
