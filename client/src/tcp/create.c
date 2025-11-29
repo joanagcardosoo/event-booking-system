@@ -2,17 +2,6 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-// A VERIFICAR:
-// SE O USER TA LOGGED IN
-// SE OS ARGS DO INPUT ESTAO CERTOS/ VÁLIDOS
-// -> EVENT_NAME - SINGLE WORD, <= EVENT_NAME_LENGTH
-// -> EVENT_FNAME - FICHEIRO EXISTE, <= EVENT_FILE_SIZE
-// -> EVENT_DATE - FORMATO "DD-MM-YYYY HH:MM", DATA VÁLIDA
-// -> NUM_ATENDEES - INTEGER, ENTRE EVENT_MIN_ATTENDEES E EVENT_MAX_ATTENDEES
-
-// FORMATO INPUT: 
-// -> CREATE event_name event_fname event_date num_atendees
-
 int handle_create(const char *input) {
     char name[EVENT_NAME_LENGTH + 1];
     char event_fname[EVENT_FNAME_LENGTH + 1];
@@ -26,211 +15,116 @@ int handle_create(const char *input) {
 
     return create_event(name, event_fname, event_date, num_atendees);
 }
-/*
-int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
-    int fd;
-    char response[MAX_TCP_RESPONSE_SIZE];
-    FILE *file;
-    long fsize;
-    size_t bytes_read;
-    int status;
-    char *data_buffer = malloc(EVENT_FILE_MAX_SIZE); // TODO ISTO NAO É SÓ METER 10MB TINHA UM POREM QLQ
-    if (data_buffer == NULL) return ERR_MEMORY_ALLOCATION;
-
-    if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
-    // TODO METER ESTE FILE NOUTRA PASTA E NAO NO SRC
-    file = fopen(event_fname, "rb"); // TODO este file se calhar devia estar na pasta tcp mas para isso temos de por o path: /tcp/filename
-    if (!file) {
-        printf("Failed to open file: %s\n", event_fname); // TODO remover depois de testar
-        free(data_buffer);
-        return ERR_FILE_OPEN;
-    }
-
-    fseek(file, 0, SEEK_END);
-    fsize = ftell(file); // get file size
-    fseek(file, 0, SEEK_SET);
-
-    if (fsize <= 0 || fsize > EVENT_FILE_MAX_SIZE) {  // TODO 10MB É IGUAL A 10 MiB?
-        fclose(file);
-        free(data_buffer);
-        return (fsize <= 0) ? ERR_FILE_EMPTY : ERR_FILE_TOO_BIG; 
-    } // TODO posso fazer uma coisa deste genero para o TOOmany args e TOOfew args nos parsers, ou meter aqui como estar no parser,ver oq gosto mais
-
-    bytes_read = fread(data_buffer, 1, fsize, file);
-
-    fclose(file);
-
-    if (bytes_read != fsize) {
-        free(data_buffer);
-        return ERR_READING_FILE;
-    }
-
-    status = connect_to_server(ESIP, ESPORT, &fd);
-
-    if (status != 0) {
-        free(data_buffer);
-        return status;
-    }
-    // Formato:
-    // CRE UID PASS name date attendees fname fsize Fdata
-    char tcp_message[MAX_TCP_MESSAGE_SIZE]; // TODO ns se este size esta bem, inventei
-    snprintf(tcp_message, sizeof(tcp_message),
-            "CRE %s %s %s %s %d %s %ld ",
-            UID,
-            PASSWORD,
-            name,
-            event_date,
-            num_atendees,
-            event_fname,
-            fsize);
-
-    // Enviar message (sem Fdata ainda)
-    status = send_tcp_bytes(fd, tcp_message, strlen(tcp_message));
-    if (status != 0) {
-        free(data_buffer);
-        close(fd);
-        return status;
-    }
-
-    // Enviar Fdata
-    status = send_tcp_bytes(fd, data_buffer, fsize);
-    if (status != 0) {
-        free(data_buffer);
-        close(fd);
-        return status;
-    }
-
-    free(data_buffer);
-
-    status = read_tcp_socket(fd, response, sizeof(response));
-    if (status != 0) {
-        close(fd);
-        return status;
-    }
-
-    close(fd);
-    /
-    LIDAR COM A RESPOSTA DO SERVIDOR AQUI
-    /
-
-    // O GEMINI DEIXOU ME VARIAS CENAS PRA MELHORAR,
-    // AGR TOU A BEBER , QD TIVER MENOS ALCOOLIZADO VEJO
-    // MAS EM GERAL YA TA FIXE, E AMNH POSSO FAZERR A PARTE DE
-    //LIDAR COM A RESPOSTA DO SERVER SE TIVER TEMPO
-    return 0;
-}*/
 
 int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
+    char tcp_header[MAX_TCP_MESSAGE_SIZE]; 
     long fsize;
     FILE *file;
-    int status;
+    int status; // TODO PASSAR A DECLARAR TODAS AS VARIAVEIS SO QUANDO ELAS SAO USADAS PELA PRIMEIRA VEZ. PERGUNTAR OQ BRANQUINHO PREFERE
 
-    // isto vem do parser: TODO devia verificar se o ficheiro fname existe aqui? e já agora se tem as dimensoes certas?
-    // ou posso deixar para a create_event? já que lá ja vou ter de abrir o ficheiro de qualquer maneira
-    // SOLUCAO DO CHAT: DEIXAR PRO CREATE EVENTS : TODO
-
-    // 1. Verificar Login (Descomenta quando tiveres o erro definido)
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
 
-    // 2. Abrir Ficheiro e Medir Tamanho
-    file = fopen(event_fname, "rb"); // rb é CRUCIAL para imagens/pdf
+    file = fopen(event_fname, "rb"); // rb é necessário para imagens/pdf
     if (!file) return ERR_FILE_OPEN;
-    // TODO VER SE FOPEN RETORNAR NAO 0 EM ERRO
 
+    // Get file size
     fseek(file, 0, SEEK_END);
     fsize = ftell(file);
     fseek(file, 0, SEEK_SET);
 
-    // Validações de tamanho (PDF limite: 10MB) TODO
+    // Validações de tamanho (PDF limite: 10MB) TODO verificar se quero mb ou mib
     if (fsize > 10 * 1024 * 1024) { 
         fclose(file);
         return ERR_FILE_TOO_BIG; 
     }
 
-    // 3. Alocar buffer do tamanho EXATO do ficheiro (Otimização)
+    // Allocate the buffer with exact file size
     char *data_buffer = malloc(fsize);
     if (data_buffer == NULL) {
         fclose(file);
         return ERR_MEMORY_ALLOCATION;
     }
 
-    // 4. Ler o ficheiro para a memória
+    // Read the file into memory
     if (fread(data_buffer, 1, fsize, file) != fsize) {
         free(data_buffer);
         fclose(file);
         return ERR_READING_FILE;
     }
+
     fclose(file); // Já não precisamos do ficheiro aberto
 
-    // 5. Conectar ao Servidor
+    // Connect to Server
     status = connect_to_server(ESIP, ESPORT, &fd);
-    if (status != 0) {
+    if (status) {
         free(data_buffer);
         return status;
     }
 
-    // 6. Preparar Header
-    // Protocolo: CRE UID pass name date attendees fname fsize Fdata
-    char tcp_header[MAX_TCP_MESSAGE_SIZE]; 
-    
+    // Prepare TCP Header
+    // Protocol: CRE UID pass name date attendees fname fsize Fdata
+    // TODO VERIFICAR ESTA NOTA ABAIXO
     // Nota: O espaço no final da string é importante para separar do ficheiro
-    snprintf(tcp_header, sizeof(tcp_header),
-            "CRE %s %s %s %s %d %s %ld ",
-            UID, PASSWORD, name, event_date, num_atendees, event_fname, fsize);
+    snprintf(tcp_header, sizeof(tcp_header), "CRE %s %s %s %s %d %s %ld ", UID, PASSWORD, name, event_date, num_atendees, event_fname, fsize);
 
-    // 7. Enviar Header
-    if (send_tcp_bytes(fd, tcp_header, strlen(tcp_header)) != 0) {
-        free(data_buffer); close(fd); return ERR_TCP_WRITE;
+    // Send TCP Header
+    status = send_tcp_bytes(fd, tcp_header, strlen(tcp_header));
+    if (status) {
+        free(data_buffer);
+        close(fd);
+        return status;
     }
 
-    // 8. Enviar Dados do Ficheiro (Binário)
-    if (send_tcp_bytes(fd, data_buffer, fsize) != 0) {
-        free(data_buffer); close(fd); return ERR_TCP_WRITE;
+    // Send File Data (Binary)
+    status = send_tcp_bytes(fd, data_buffer, fsize);
+    free(data_buffer);
+    if (status) {
+        close(fd);
+        return status;
     }
-    free(data_buffer); // Liberta a memória assim que enviares
 
-    // 9. CORREÇÃO CRÍTICA: Enviar o \n final
-    // O protocolo exige que a mensagem termine com \n 
+    // End TCP Message with \n
     if (write(fd, "\n", 1) < 0) {
-        close(fd); return ERR_TCP_WRITE;
+        close(fd);
+        return ERR_TCP_WRITE;
     }
 
-    // 10. Ler Resposta
+    // Read TCP Response
     status = read_tcp_socket(fd, response, sizeof(response));
-    close(fd); // Fecha logo a conexão [cite: 505]
+    close(fd);
+    if (status) return status;
 
-    if (status != 0) return status; // Se read_tcp retornar erro
+    // Process Server Response
 
-    // --- 11. PARSE DA RESPOSTA (O que pediste) ---
-    // Protocolo: RCE status [EID] [cite: 498]
-
+    // Response Code: RCE
     char *token = strtok(response, " \n");
-    if (token == NULL || strcmp(token, "RCE") != 0) {
+    if (token == NULL || strcmp(token, "RCE") != 0)
         return ERR_UNKNOWN_SERVER_REPLY;
-    }
 
-    token = strtok(NULL, " \n"); // Status (OK, NOK, etc.)
+    // Status: OK, NOK, NLG, WRP
+    token = strtok(NULL, " \n");
     if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
+
+    printf("Debug: Create event server response token: %s\n", token); // TODO REMOVER ISTO DEPOIS DE TESTAR
 
     if (strcmp(token, "OK") == 0) {
         char *eid = strtok(NULL, " \n");
-        if (eid != NULL) {
+        if (eid != NULL) 
             printf("Event created successfully. EID: %s\n", eid);
-        } else {
+        else 
             printf("Event created, but server did not send EID.\n");
-        }
-        return 0; // Sucesso
     } 
-    else if (strcmp(token, "NOK") == 0) {
-        printf("Create failed (Server returned NOK).\n");
-        return 0; // Erro lógico do servidor, não do cliente
-    }
-    else if (strcmp(token, "NLG") == 0) return ERR_NOT_LOGGED_IN; // [cite: 500]
-    else if (strcmp(token, "WRP") == 0) return ERR_WRONG_PASSWORD; // [cite: 501]
-    else {
-        printf("Create failed: Unknown status '%s'\n", token);
-        return ERR_UNKNOWN_SERVER_REPLY;
-    }
+    else if (strcmp(token, "NOK") == 0) return ERR_CREATE_FAILED;
+    else if (strcmp(token, "NLG") == 0) return ERR_NOT_LOGGED_IN;
+    else if (strcmp(token, "WRP") == 0) return ERR_WRONG_PASSWORD;
+    else return ERR_UNKNOWN_SERVER_REPLY; // TODO PARA TODOS OS COMANDOS O SERVER TB PODE MANDAR "ERR" DAR HANDLE A ISSO
+
+    /*Each request or reply message ends with the character “\n”.
+For replies including the status field it takes the value ERR when the syntax of the
+request message was incorrect or when the parameter values take invalid values.
+If an unexpected protocol message is received, the reply is ERR*/
+
+    return 0;
 }

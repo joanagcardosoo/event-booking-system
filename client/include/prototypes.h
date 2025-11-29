@@ -69,6 +69,7 @@ void handle_unregister_error(int error_code);
 void handle_tcp_error(int error_code);
 void handle_create_error(int error_code);
 void handle_list_error(int error_code);
+void handle_close_error(int error_code);
 void handle_connection_error(int error_code);
 void handle_exit_error(int error_code);
 void handle_time_error(int error_code);

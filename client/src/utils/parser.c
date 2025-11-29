@@ -34,6 +34,7 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
     char date_part[MAX_INPUT_SSCANF];
     char time_part[MAX_INPUT_SSCANF];
     char num_atendees_str[MAX_INPUT_SSCANF];
+    int atendees_val;
     char dummy[2];
     int status;
 
@@ -47,8 +48,6 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
     if (name_len > EVENT_NAME_LENGTH || name_len == 0 || strspn(event_name, ALPHANUMERIC) != name_len)
         return ERR_INVALID_EVENT_NAME;
 
-    strcpy(event_name_out, event_name);
-
     size_t fname_len = strlen(event_fname);
     if (fname_len > EVENT_FNAME_LENGTH || fname_len == 0 || strspn(event_fname, FNAME_CHARS) != fname_len)
         return ERR_INVALID_EVENT_FNAME;
@@ -56,21 +55,21 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
     char *dot = strrchr(event_fname, '.');
     if (!dot || strlen(dot + 1) != 3)
         return ERR_INVALID_EVENT_FNAME;
-    
-    strcpy(event_fname_out, event_fname);
 
     status = validate_datetime(date_part, time_part, 1);
     if (status != 0) return status;
-
-    snprintf(event_date_out, EVENT_DATE_LENGTH + 1, "%.10s %.5s", date_part, time_part);
     
     if (strspn(num_atendees_str, NUMERIC) != strlen(num_atendees_str))
         return ERR_INVALID_NUM_ATENDEES;
-    
-    *num_atendees_out = atoi(num_atendees_str);
 
-    if (*num_atendees_out < EVENT_MIN_ATTENDEES || *num_atendees_out > EVENT_MAX_ATTENDEES)
+    atendees_val = atoi(num_atendees_str);
+    if (atendees_val < EVENT_MIN_ATTENDEES || atendees_val > EVENT_MAX_ATTENDEES)
         return ERR_INVALID_NUM_ATENDEES;
+
+    strcpy(event_name_out, event_name);
+    strcpy(event_fname_out, event_fname);
+    snprintf(event_date_out, EVENT_DATE_LENGTH + 1, "%.10s %.5s", date_part, time_part);
+    *num_atendees_out = atendees_val;
 
     return 0;
 }
@@ -85,11 +84,12 @@ int parse_close(const char *input, char *eid_out) {
     if (items_parsed > 1) return ERR_TOO_MANY_ARGS;
 
     if (strlen(eid_str) != 3 || strspn(eid_str, NUMERIC) != strlen(eid_str))
-        return ERR_INVALID_EID; // ESTE ERRO ESTA POR DEFINIR AINDA
+        return ERR_INVALID_EID;
 
     int eid_int = atoi(eid_str);
-    if (eid_int < 0 || eid_int > 999)
+    if (eid_int < 1 || eid_int > 999) // TODO talvez meter estes numeros como defines de constantes
         return ERR_INVALID_EID;
+        
     strcpy(eid_out, eid_str);
 
     return 0;

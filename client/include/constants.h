@@ -37,13 +37,13 @@
 #define EVENT_FILE_MAX_SIZE 10000000 // em Bytes // 10 MB
 #define EVENT_MIN_ATTENDEES 10
 #define EVENT_MAX_ATTENDEES 999
+#define EID_LENGTH 3 // TODO REORGANIZAR ESTES DEFINES E METER LOS NUMA ORDEM BONITA
 
 #define FNAME_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_." // ALPHANUMERIC + '-','_','.' TODO VER SE QUEREMOS
 
 #define MAX_FSIZE_LENGTH 8 //digits
 
 #define MAX_TCP_MESSAGE_SIZE 8192 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
-#define EID_LENGTH 3
 
 #define MAX_UDP_RESPONSE_SIZE 4096 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
 #define MAX_TCP_RESPONSE_SIZE 8192 // TODO ISTO É SÓ SIMBOLICO, DIZER ISSO em comentário
@@ -87,13 +87,15 @@ typedef enum {
     ERR_LOGGED_IN,
     ERR_NOT_LOGGED_IN,
     ERR_WRONG_PASSWORD,
+
+    // TCP related errors
     ERR_TCP_SOCKET_CREATION,
     ERR_TCP_INVALID_IP,
     ERR_TCP_INET_PTON,
     ERR_TCP_CONNECTION,
     ERR_TCP_WRITE,
     ERR_TCP_READ,
-    // vou adicionar aqui os erros do create
+    
     ERR_FILE_OPEN,
     ERR_MEMORY_ALLOCATION,
     ERR_FILE_TOO_BIG,
@@ -101,8 +103,9 @@ typedef enum {
     ERR_FILE_EMPTY,
     ERR_INVALID_EVENT_NAME,
     ERR_INVALID_EVENT_FNAME,
-    ERR_INVALID_EVENT_DATE, // TODO tirar isto
     ERR_INVALID_NUM_ATENDEES,
+    ERR_CREATE_FAILED,
+
     // Time related errors
     ERR_INVALID_DATE_FORMAT,  // Formato errado (não é dd-mm-yyyy hh:mm)
     ERR_INVALID_DAY,          // Dia fora do intervalo (ex: 32)
@@ -111,15 +114,15 @@ typedef enum {
     ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
     ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
     ERR_DATE_IN_PAST,
-    // erros do close
-    ERR_UNKNOWN_UID_OR_WRONG_PASS,
+    
+    // Close related errors // TODO ISTO meter noutro sitio QD FOR REORGANIZAR
+    ERR_INVALID_EID,
+    ERR_CLOSE_FAILED,
     ERR_UNKNOWN_EVENT,
-    ERR_EVENT_NOT_BY_UID,
+    ERR_EVENT_NOT_OWNER,
     ERR_SOLD_OUT,
     ERR_PAST_EVENT,
-    ERR_EVENT_ALREADY_CLOSED,
-    // Erros do parse close
-    ERR_INVALID_EID
-    } ErrorCode;
+    ERR_EVENT_ALREADY_CLOSED
+    } ErrorCode; // TODO reorganizar estes erros por secções para ficar bonitinho
 
 #endif // __CONSTANTS_H__

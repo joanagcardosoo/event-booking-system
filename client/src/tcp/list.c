@@ -17,17 +17,17 @@ int list_events() {
     const char *message;
 
     status = connect_to_server(ESIP, ESPORT, &fd);
-    if (status != 0) return status;
+    if (status) return status;
     
     message = "LST\n";
     status = send_tcp_bytes(fd, message, strlen(message));
-    if (status != 0) {
+    if (status) {
         close(fd);
         return status;
     }
 
     status = read_tcp_socket(fd, response, sizeof(response));
-    if (status != 0) {
+    if (status) {
         close(fd);
         return status;
     }
@@ -38,9 +38,8 @@ int list_events() {
     
     // Token 1: Código ("RLS")
     char *token = strtok(response, " \n");
-    if (token == NULL || strcmp(token, "RLS") != 0) {
+    if (token == NULL || strcmp(token, "RLS") != 0)
         return ERR_UNKNOWN_SERVER_REPLY;
-    }
 
     // Token 2: Status ("OK" ou "NOK")
     token = strtok(NULL, " \n");

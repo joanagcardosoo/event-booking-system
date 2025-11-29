@@ -187,7 +187,6 @@ void handle_create_error(int error_code) {
         handle_time_error(error_code);
     else {
         switch (error_code) {
-            // Parser Errors TODO APAGAR ESTA LINHA
             case ERR_TOO_FEW_ARGS:
                 printf("Error: Too few arguments for 'create'. Usage: create <event_name> <event_fname> <event_date> <num_atendees>\n");
                 break;
@@ -203,15 +202,14 @@ void handle_create_error(int error_code) {
             case ERR_INVALID_NUM_ATENDEES:
                 printf("Error: Invalid number of attendees. Must be an integer between 10 and 999.\n");
                 break;
-            // Create Event Errors TODO APAGAR ESTA LINHA, VER ISTO QUE AINDA N VI
             case ERR_FILE_TOO_BIG:
-                printf("Error: The specified file is too big.\n");
+                printf("Error: The specified file is too big (Limit is 10 MB).\n");
                 break;
             case ERR_MEMORY_ALLOCATION:  // TODO METER ESTE TIPO DE ERRO NUMA FUNCAO A PARTE DE ERROS DE ALOCACAO DE MEMORIA
                 printf("Error: Memory allocation failed.\n");
                 break;
             case ERR_FILE_OPEN:
-                printf("Error: No such file\n");
+                printf("Error: The specified file was not found in the current directory.\n");
                 break;
             case ERR_READING_FILE:
                 printf("Error: Error reading the file.\n");
@@ -228,45 +226,53 @@ void handle_create_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during create.\n");
                 break;
+            case ERR_CREATE_FAILED: // Response to server NOK
+                printf("Error: Operation refused. Server could not authenticate User ID or Password.\n");
+                break;
             default:
                 printf("Error: Unknown create error occurred.\n");
                 break;
         }
     }
-}   
+}
 
-// nao faco ideia se isto ta bem foi o copilot e n vi TODO rever
 void handle_close_error(int error_code) {  
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
     else {
         switch (error_code) {
-            case ERR_UNKNOWN_SERVER_REPLY:
-                printf("Error: Unknown server reply during close.\n");
-                break;
-            case ERR_NOT_LOGGED_IN:
-                printf("Error: You are not logged in.\n");
-                break;
-            case ERR_UNKNOWN_UID_OR_WRONG_PASS:
-                printf("Error: Unknown UID or wrong password.\n");
-                break;
-            case ERR_UNKNOWN_EVENT:
-                printf("Error: Unknown event.\n");
-                break;
-            case ERR_EVENT_NOT_BY_UID:
-                printf("Error: Event not created by your UID.\n");
-                break;
-            case ERR_SOLD_OUT:
-                printf("Error: Event is sold out.\n");
-                break;
-            case ERR_PAST_EVENT:
-                printf("Error: Cannot close a past event.\n");
-                break;
-            case ERR_EVENT_ALREADY_CLOSED:
-                printf("Error: Event is already closed.\n");
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'close'. Usage: close <EID>\n");
                 break;
             case ERR_TOO_MANY_ARGS:
                 printf("Error: Too many arguments for 'close'. Usage: close <EID>\n");
+                break;
+            case ERR_INVALID_EID:
+                printf("Error: Invalid EID format. EID must be 3 numeric digits between 001 and 999.\n");
+                break;
+            case ERR_NOT_LOGGED_IN: // (Local check ou resposta NLG)
+                printf("Error: You must be logged in to close an event.\n");
+                break;
+            case ERR_UNKNOWN_EVENT: // Resposta NOE
+                printf("Error: Event not found. The provided EID does not exist.\n");
+                break;
+            case ERR_EVENT_NOT_OWNER: // Resposta EOW
+                printf("Error: Permission denied. You are not the owner of this event.\n");
+                break;
+            case ERR_SOLD_OUT: // Resposta SLD
+                printf("Error: Cannot close event that is already sold out.\n");
+                break;
+            case ERR_PAST_EVENT: // Resposta PST
+                printf("Error: Cannot close event that has already ended (Date in the past).\n");
+                break;
+            case ERR_EVENT_ALREADY_CLOSED: // Resposta CLO
+                printf("Error: Event is already closed.\n");
+                break;
+            case ERR_CLOSE_FAILED: // Response to server NOK
+                printf("Error: Operation refused. Server could not authenticate User ID or Password.\n");
+                break;
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during close.\n");
                 break;
             default:
                 printf("Error: Unknown close error occurred.\n");
