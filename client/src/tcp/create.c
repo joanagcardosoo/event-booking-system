@@ -65,10 +65,8 @@ int create_event(const char *name, const char *event_fname, const char *event_da
 
     // Prepare TCP Header
     // Protocol: CRE UID pass name date attendees fname fsize Fdata
-    // TODO VERIFICAR ESTA NOTA ABAIXO
-    // Nota: O espaço no final da string é importante para separar do ficheiro
     snprintf(tcp_header, sizeof(tcp_header), "CRE %s %s %s %s %d %s %ld ", UID, PASSWORD, name, event_date, num_atendees, event_fname, fsize);
-
+    
     // Send TCP Header
     status = send_tcp_bytes(fd, tcp_header, strlen(tcp_header));
     if (status) {
@@ -106,8 +104,6 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     // Status: OK, NOK, NLG, WRP
     token = strtok(NULL, " \n");
     if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
-
-    printf("Debug: Create event server response token: %s\n", token); // TODO REMOVER ISTO DEPOIS DE TESTAR
 
     if (strcmp(token, "OK") == 0) {
         char *eid = strtok(NULL, " \n");
