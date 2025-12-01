@@ -64,7 +64,6 @@ void resolve_hostname(const char *hostname) {
     res = NULL;
 }
 
-
 void get_port(const char *port_string) {
     char *endptr;
     long port_val;

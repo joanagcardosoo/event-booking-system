@@ -74,7 +74,82 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
     return 0;
 }
 
+int parse_changePass(const char *input, char *old_pass, char *new_pass) {
+    char temp_old[MAX_INPUT_SSCANF];
+    char temp_new[MAX_INPUT_SSCANF];
+    char dummy[2];
+    int items_parsed;
+
+    items_parsed = sscanf(input, "%*s %255s %255s %1s", temp_old, temp_new, dummy);
+
+    if (items_parsed < 2) return ERR_TOO_FEW_ARGS;
+    if (items_parsed > 2) return ERR_TOO_MANY_ARGS;
+
+    if (strlen(temp_old) != PASS_LENGTH || strspn(temp_old, ALPHANUMERIC) != PASS_LENGTH)
+        return ERR_INVALID_PASS; // TODO eu diria q posso so deixar os dois como invalid pass, n preciso de separar entre invalid old e invalid new pass
+        
+    if (strlen(temp_new) != PASS_LENGTH || strspn(temp_new, ALPHANUMERIC) != PASS_LENGTH)
+        return ERR_INVALID_PASS; // TODO eu diria q posso so deixar os dois como invalid pass, n preciso de separar entre invalid old e invalid new pass
+
+    strcpy(old_pass, temp_old);
+    strcpy(new_pass, temp_new);
+    return 0;
+}
+
+int parse_reserve(const char *input, char *eid_out, int *seats_out) {
+    char eid_str[MAX_INPUT_SSCANF];
+    char seats_str[MAX_INPUT_SSCANF];
+    char dummy[2];
+    int items_parsed;
+
+    // Parse: reserve <EID> <seats>
+    items_parsed = sscanf(input, "%*s %127s %127s %1s", eid_str, seats_str, dummy);
+
+    if (items_parsed < 2) return ERR_TOO_FEW_ARGS;
+    if (items_parsed > 2) return ERR_TOO_MANY_ARGS;
+
+    if (strlen(eid_str) != 3 || strspn(eid_str, NUMERIC) != strlen(eid_str))
+        return ERR_INVALID_EID;
+
+    int eid_int = atoi(eid_str);
+    if (eid_int < 1 || eid_int > 999) // TODO talvez meter estes numeros como defines de constantes
+        return ERR_INVALID_EID;
+    
+    // Validar Lugares (Numérico e > 0)
+    if (strspn(seats_str, NUMERIC) != strlen(seats_str))
+        return ERR_INVALID_SEATS; // TODO METER ESTE RETURN NA LINHA ACIMA ( E O DE CIMA TB)
+    
+    int seats = atoi(seats_str);
+    if (seats < 1) return ERR_INVALID_SEATS; // Mínimo 1 lugar
+
+    strcpy(eid_out, eid_str);
+    *seats_out = seats;
+
+    return 0;
+}
+
 int parse_close(const char *input, char *eid_out) {
+    char eid_str[MAX_INPUT_SSCANF];
+    char dummy[2];
+
+    int items_parsed = sscanf(input, "%*s %255s %1s", eid_str, dummy);
+
+    if (items_parsed < 1) return ERR_TOO_FEW_ARGS;
+    if (items_parsed > 1) return ERR_TOO_MANY_ARGS;
+
+    if (strlen(eid_str) != 3 || strspn(eid_str, NUMERIC) != strlen(eid_str))
+        return ERR_INVALID_EID;
+
+    int eid_int = atoi(eid_str);
+    if (eid_int < 1 || eid_int > 999) // TODO talvez meter estes numeros como defines de constantes
+        return ERR_INVALID_EID;
+        
+    strcpy(eid_out, eid_str);
+
+    return 0;
+}
+// TODO MAIS VALE TER ESTES DOIS CODIGOS IGUAIS (PARSE CLOSE E SHOW) OU FAZER SO UMA FUNCAO PROS DOIS
+int parse_show(const char *input, char *eid_out) {
     char eid_str[MAX_INPUT_SSCANF];
     char dummy[2];
 

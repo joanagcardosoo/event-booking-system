@@ -63,7 +63,7 @@ int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     }
     return 0;
 }
-
+/* DEIXAR AQUI SO ENQT N CONSIGO TESTAR O SHOW PQ O SERVER ESTÁ EM BAIXO, DPS DE TESTAR POSSO TIRAR ESTE LIXO DAQUI
 int read_tcp_socket(int fd, char *buffer, size_t size) {
     size_t bytes_read = 0;
     memset(buffer, 0, size);
@@ -86,4 +86,75 @@ int read_tcp_socket(int fd, char *buffer, size_t size) {
 
     buffer[bytes_read] = '\0';
     return 0;
+}
+}*/ // AQUI EU PRIMEIRO ESCREVIA E DPS DAVA BREAK SE HOUVESSE \N OU SEJA ESCREVIA O \N, NA NOVA JA N ESCREVO O \N, MAS ACHO QUE VAI DAR AO MSM
+
+/**
+ * Lê do socket byte-a-byte até encontrar um dos delimitadores.
+ * @param delimiters: String com os caracteres de paragem (ex: "\n" ou " \n")
+ * @return 0 em sucesso, ou um código de erro.
+ */
+int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
+    size_t bytes_read = 0;
+    memset(buffer, 0, size);
+
+    while (bytes_read < size - 1) {
+        char c;
+        ssize_t res = read(fd, &c, 1);
+
+        if (res == 0) break; // EOF (Ligação fechada)
+        if (res < 0) return ERR_TCP_READ;
+
+        // Verifica se o caracter lido 'c' está na lista de 'delimiters'
+        if (strchr(delimiters, c) != NULL) break;
+
+        buffer[bytes_read] = c;
+        bytes_read++;
+    }
+
+    buffer[bytes_read] = '\0';
+    return 0; // Sucesso
+}
+
+/**
+ * Lê 'fsize' bytes do socket 'fd' e guarda-os no ficheiro 'fname'.
+ * Retorna 0 em sucesso, ou um código de erro.
+ */
+int download_file_from_socket(int fd, const char *fname, long fsize) {
+    // TODO QUERO SO DEIXAR SOBREESCREVER FICHEIROS JA EXISTENTES? PERGUNTAR AO BRANQUINHO
+    FILE *file = fopen(fname, "wb"); // wb = Overwrite/Create
+    if (!file) return ERR_FILE_CREATE;
+
+    char buffer[4096]; // TODO meter em constante e ver o tamanho que quero
+    long bytes_received = 0;
+    ssize_t n_read;
+
+    while (bytes_received < fsize) {
+        // Calcula quanto falta ler para não ler a mais do que o ficheiro
+        long bytes_to_read = fsize - bytes_received;
+        if (bytes_to_read > (long)sizeof(buffer))
+            bytes_to_read = sizeof(buffer);
+
+        // Lê do socket
+        n_read = read(fd, buffer, bytes_to_read);
+        
+        if (n_read <= 0) {
+            // Erro de rede ou servidor fechou prematuramente
+            fclose(file);
+            remove(fname); // Apaga o ficheiro corrompido/incompleto
+            return ERR_TCP_READ; 
+        }
+
+        // Escreve no disco
+        if (fwrite(buffer, 1, n_read, file) != (size_t)n_read) {
+            fclose(file);
+            remove(fname); // Apaga o ficheiro incompleto
+            return ERR_FILE_WRITE; // Se o disco estiver cheio, por exemplo
+        }
+        
+        bytes_received += n_read;
+    }
+    
+    fclose(file);
+    return 0; // Sucesso
 }

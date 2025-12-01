@@ -158,7 +158,7 @@ void handle_tcp_error(int error_code) {
         case ERR_TCP_SOCKET_CREATION:
             perror("Error: Unable to create TCP socket");
             break;
-        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error
+        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error, talvez numa handle_connection_error
         case ERR_TCP_INVALID_IP:
             printf("Error: The provided IP address is not valid.\n");
             break;
@@ -180,11 +180,46 @@ void handle_tcp_error(int error_code) {
     }
 }
 
+void handle_changePass_error(int error_code) {
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'changePass'. Usage: changePass <old_password> <new_password>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'changePass'. Usage: changePass <old_password> <new_password>\n");
+                break;
+            case ERR_INVALID_PASS:
+                printf("Error: Invalid password format. Password must be 8 alphanumeric characters.\n");
+                break;
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You must be logged in to change your password.\n");
+                break;
+            case ERR_WRONG_PASSWORD:
+                printf("Error: The old password provided is incorrect.\n");
+                break;
+            case ERR_UNKNOWN_UID:
+                printf("Error: Unknown User ID (Probably Serverside Problem TODO VER ESTE ERRO OQ POSSO ESCREVER AQUI).\n");
+                break;
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during changePass.\n");
+                break;
+            default:
+                printf("Error: Unknown changePass error occurred.\n");
+                break;
+        }
+    }
+}
+
 void handle_create_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
     else if (error_code >= ERR_INVALID_DATE_FORMAT && error_code <= ERR_DATE_IN_PAST)
         handle_time_error(error_code);
+    else if (error_code >= ERR_FILE_OPEN && error_code <= ERR_FILE_WRITE)
+        handle_file_error(error_code);
     else {
         switch (error_code) {
             case ERR_TOO_FEW_ARGS:
@@ -201,21 +236,6 @@ void handle_create_error(int error_code) {
                 break;            
             case ERR_INVALID_NUM_ATENDEES:
                 printf("Error: Invalid number of attendees. Must be an integer between 10 and 999.\n");
-                break;
-            case ERR_FILE_TOO_BIG:
-                printf("Error: The specified file is too big (Limit is 10 MB).\n");
-                break;
-            case ERR_MEMORY_ALLOCATION:  // TODO METER ESTE TIPO DE ERRO NUMA FUNCAO A PARTE DE ERROS DE ALOCACAO DE MEMORIA
-                printf("Error: Memory allocation failed.\n");
-                break;
-            case ERR_FILE_OPEN:
-                printf("Error: The specified file was not found in the current directory.\n");
-                break;
-            case ERR_READING_FILE:
-                printf("Error: Error reading the file.\n");
-                break;
-            case ERR_FILE_EMPTY:
-                printf("Error: The specified file is empty.\n");
                 break;
             case ERR_NOT_LOGGED_IN:
                 printf("Error: You must be logged in to create an event.\n");
@@ -299,10 +319,85 @@ void handle_list_error(int error_code) {
     }
 }
 
+void handle_reserve_error(int error_code) {
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'reserve'. Usage: reserve <EID> <seats>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'reserve'. Usage: reserve <EID> <seats>\n");
+                break;
+            case ERR_INVALID_EID:
+                printf("Error: Invalid EID format. EID must be 3 numeric digits between 001 and 999.\n");
+                break;
+            case ERR_INVALID_SEATS:
+                printf("Error: Invalid number of seats. Must be a positive integer.\n");
+                break; // TODO ver se quero verificar que é um integer entre 1 e 999
+            case ERR_NOT_LOGGED_IN:
+                printf("Error: You must be logged in to make a reservation.\n");
+                break;
+            case ERR_WRONG_PASSWORD:
+                printf("Error: Wrong password.\n");
+                break;
+            case ERR_UNKNOWN_EVENT: // (NOK)
+                // O enunciado diz: "status is NOK if event EID is not active" ou "does not exist" TODO DESCOBRIR OQ ISTO É E ESCREVER O ERRO CONSOANTE ISTO
+                printf("Error: Event not found or is not active.\n");
+                break;
+            case ERR_EVENT_ALREADY_CLOSED:
+                printf("Error: Reservation refused. The event was manually closed.\n");
+                break;
+
+            case ERR_SOLD_OUT: // (SLD) [cite: 555]
+                printf("Error: Reservation refused. The event is sold out.\n");
+                break;
+
+            case ERR_PAST_EVENT: // (PST) [cite: 559]
+                printf("Error: Reservation refused. The event date has already passed.\n");
+                break;
+
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Received an unexpected response from the server.\n");
+                break;
+            default:
+                printf("Error: Unknown reserve error occurred.\n");
+                break;
+        }
+    }
+}
+
+void handle_show_error(int error_code) {
+    if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
+        handle_tcp_error(error_code);
+    if (error_code >= ERR_FILE_OPEN && error_code <= ERR_FILE_WRITE)
+        handle_file_error(error_code);
+    else {
+        switch (error_code) {
+            case ERR_TOO_FEW_ARGS:
+                printf("Error: Too few arguments for 'show'. Usage: show <EID>\n");
+                break;
+            case ERR_TOO_MANY_ARGS:
+                printf("Error: Too many arguments for 'show'. Usage: show <EID>\n");
+                break;
+            case ERR_INVALID_EID:
+                printf("Error: Invalid EID format. EID must be 3 numeric digits between 001 and 999.\n");
+                break;
+            case ERR_UNKNOWN_SERVER_REPLY:
+                printf("Error: Unknown server reply during show.\n");
+                break;
+            default:
+                printf("Error: Unknown show error occurred.\n");
+                break;
+        }
+    }
+}
+
 // ----------- Other Errors -----------
 
 void handle_connection_error(int error_code) {
-    // TODO
+    // TODO, meter aqui os erros de conexao que podem acontecer tanto em TCP como em UDP
     printf("Error: Unknown connection error occurred.\n");
 }
 
@@ -316,6 +411,35 @@ void handle_exit_error(int error_code) {
             break;
         default:
             printf("Error: Unknown exit error occurred.\n");
+            break;
+    }
+}
+
+void handle_file_error(int error_code) {
+    switch (error_code) {
+        case ERR_FILE_OPEN:
+            printf("Error: Unable to open the specified file.\n");
+            break;
+        case ERR_FILE_CREATE: // TODO EM TODO O PROJETO, METER OS CASES DISTO PELA MESMA ORDEM QUE OS ERROS APARECEM NO CONSTANTS.H
+            printf("Error: Unable to create the specified file.\n");
+            break;
+        case ERR_MEMORY_ALLOCATION:
+            printf("Error: Memory allocation failed.\n");
+            break;
+        case ERR_FILE_TOO_BIG:
+            printf("Error: The specified file is too big.\n");
+            break;
+        case ERR_FILE_READ:
+            printf("Error: Error reading the file.\n");
+            break;
+        case ERR_FILE_EMPTY:
+            printf("Error: The specified file is empty.\n");
+            break;
+        case ERR_FILE_WRITE:
+            printf("Error: Error writing to the file.\n");
+            break;
+        default:
+            printf("Error: Unknown file error occurred.\n");
             break;
     }
 }

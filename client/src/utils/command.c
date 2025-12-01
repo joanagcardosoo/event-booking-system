@@ -17,7 +17,7 @@ CommandCode get_command_code(const char *command_str) {
     if (strcmp(command_word, "list") == 0) return CMD_LIST;
     if (strcmp(command_word, "show") == 0) return CMD_SHOW;
     if (strcmp(command_word, "reserve") == 0) return CMD_RESERVE;
-    if (strcmp(command_word, "changePass") == 0) return CMD_CHANGEPASS;
+    if (strcmp(command_word, "changePass") == 0) return CMD_CHANGEPASS; // O PASS TEM QUE TER O P MAIUSCULA ???? TODO, ja agr ver se os outros comandos todos sao case sensitive ou nao
     if (strcmp(command_word, "myevents") == 0 || strcmp(command_word, "mye") == 0) return CMD_MYEVENTS;
     if (strcmp(command_word, "myreservations") == 0 || strcmp(command_word, "myr") == 0) return CMD_MYRESERVATIONS;
     if (strcmp(command_word, "help") == 0) return CMD_HELP;
@@ -60,17 +60,20 @@ int process_command(CommandCode command, const char *input) {
             if (status) handle_list_error(status);
             break;
         case CMD_SHOW:
-            printf("Processing SHOW command with input: %s\n", input);
+            status = handle_show(input);
+            if (status) handle_show_error(status);
             break;
         case CMD_RESERVE:
-            printf("Processing RESERVE command with input: %s\n", input);
+            status = handle_reserve(input);
+            if (status) handle_reserve_error(status);
             break;
         case CMD_MYRESERVATIONS:
             status = handle_myreservations(input);
             if (status) handle_myreservations_error(status);
             break;
         case CMD_CHANGEPASS:
-            printf("Processing CHANGEPASS command with input: %s\n", input);
+            status = handle_changePass(input);
+            if (status) handle_changePass_error(status);
             break;
         case CMD_EXIT:
             status = handle_exit(input);

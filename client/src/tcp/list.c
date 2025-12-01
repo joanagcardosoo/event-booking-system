@@ -14,7 +14,7 @@ int list_events() {
     int fd;
     char response[MAX_TCP_RESPONSE_SIZE];
     int status;
-    const char *message;
+    const char *message; // TODO MUDAR O NOME DISTO PRA TCP_HEADER
 
     status = connect_to_server(ESIP, ESPORT, &fd);
     if (status) return status;
@@ -26,13 +26,10 @@ int list_events() {
         return status;
     }
 
-    status = read_tcp_socket(fd, response, sizeof(response));
-    if (status) {
-        close(fd);
-        return status;
-    }
-
+    // Read TCP Response
+    status = read_until(fd, response, sizeof(response), "\n");
     close(fd);
+    if (status) return status;
 
     // TODO meter isto no parser.c????
     

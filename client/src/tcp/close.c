@@ -2,7 +2,6 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-
 int handle_close(const char *input) {
     char eid[EID_LENGTH + 1];
     int status;
@@ -13,7 +12,6 @@ int handle_close(const char *input) {
 
     return close_event(eid);
 }
-
 
 int close_event(const char* eid) {
     int fd;
@@ -38,7 +36,7 @@ int close_event(const char* eid) {
     }
 
     // Ler Resposta
-    status = read_tcp_socket(fd, response, sizeof(response));
+    status = read_until(fd, response, sizeof(response), "\n");
     close(fd);
     if (status) return status;
 

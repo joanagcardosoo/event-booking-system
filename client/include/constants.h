@@ -87,6 +87,8 @@ typedef enum {
     ERR_LOGGED_IN,
     ERR_NOT_LOGGED_IN,
     ERR_WRONG_PASSWORD,
+    ERR_UNKNOWN_UID,
+    ERR_INVALID_SEATS,
 
     // TCP related errors
     ERR_TCP_SOCKET_CREATION,
@@ -96,11 +98,7 @@ typedef enum {
     ERR_TCP_WRITE,
     ERR_TCP_READ,
     
-    ERR_FILE_OPEN,
-    ERR_MEMORY_ALLOCATION,
-    ERR_FILE_TOO_BIG,
-    ERR_READING_FILE,
-    ERR_FILE_EMPTY,
+    // Create related errors
     ERR_INVALID_EVENT_NAME,
     ERR_INVALID_EVENT_FNAME,
     ERR_INVALID_NUM_ATENDEES,
@@ -122,7 +120,17 @@ typedef enum {
     ERR_EVENT_NOT_OWNER,
     ERR_SOLD_OUT,
     ERR_PAST_EVENT,
-    ERR_EVENT_ALREADY_CLOSED
-    } ErrorCode; // TODO reorganizar estes erros por secções para ficar bonitinho
+    ERR_EVENT_ALREADY_CLOSED,
+
+    // File Related Errors
+    ERR_FILE_OPEN,
+    ERR_FILE_EMPTY,
+    ERR_FILE_CREATE,
+    ERR_MEMORY_ALLOCATION,
+    ERR_FILE_TOO_BIG,
+    ERR_FILE_READ,
+    ERR_FILE_WRITE
+
+    } ErrorCode; // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
 
 #endif // __CONSTANTS_H__

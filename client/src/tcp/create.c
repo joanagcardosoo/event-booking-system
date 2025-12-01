@@ -51,7 +51,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     if (fread(data_buffer, 1, fsize, file) != fsize) {
         free(data_buffer);
         fclose(file);
-        return ERR_READING_FILE;
+        return ERR_FILE_READ;
     }
 
     fclose(file); // Já não precisamos do ficheiro aberto
@@ -90,7 +90,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     }
 
     // Read TCP Response
-    status = read_tcp_socket(fd, response, sizeof(response));
+    status = read_until(fd, response, sizeof(response), "\n"); // TODO POSO MUDAR AS LOGICAS DOS TOKENS TODOS ABAIXOS PARA FAZER COMO NO SHOW E ELE LER UM DE CADA VEZ COM ESTE COMANDO, VER ISTO PRO CODIGO TODO, SIMPLESMENTE SER CONSISTENTE NO METODO
     close(fd);
     if (status) return status;
 
