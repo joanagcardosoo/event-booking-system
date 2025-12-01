@@ -349,15 +349,12 @@ void handle_reserve_error(int error_code) {
             case ERR_EVENT_ALREADY_CLOSED:
                 printf("Error: Reservation refused. The event was manually closed.\n");
                 break;
-
-            case ERR_SOLD_OUT: // (SLD) [cite: 555]
+            case ERR_SOLD_OUT:
                 printf("Error: Reservation refused. The event is sold out.\n");
                 break;
-
-            case ERR_PAST_EVENT: // (PST) [cite: 559]
+            case ERR_PAST_EVENT:
                 printf("Error: Reservation refused. The event date has already passed.\n");
                 break;
-
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Received an unexpected response from the server.\n");
                 break;
