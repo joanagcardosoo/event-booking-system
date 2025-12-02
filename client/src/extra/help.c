@@ -19,7 +19,7 @@ void print_help() {
 
     // --- EVENT MANAGEMENT (Create/Manage) ---
     printf("| %-45s | %-28s |\n", "create <name> <file> <date> <seats>", "Create a new event");
-    printf("| %-45s | %-28s |\n", "   (date format: DD-MM-YYYY)", ""); 
+    printf("| %-45s | %-28s |\n", "   (date format: DD-MM-YYYY HH:MM)", ""); 
     printf("| %-45s | %-28s |\n", "close <EID>", "Close an existing event");
     printf("| %-45s | %-28s |\n", "myevents (or mye)", "List events created by you");
     printf("|                                               |                              |\n");

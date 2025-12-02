@@ -97,10 +97,25 @@ int read_tcp_socket(int fd, char *buffer, size_t size) {
 int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
     size_t bytes_read = 0;
     memset(buffer, 0, size);
+    char c;
+    ssize_t res;
+
+    // 1. IGNORAR ESPAÇOS INICIAIS (Skip leading delimiters) // TODO VERIFICAR ISTO, SE ESTA BEM, SE QUERO MESMO FZR ASSIM OU SE HA OUTRA MANEIRA
+    while (TRUE) {
+        res = read(fd, &c, 1);
+        if (res <= 0) return ERR_TCP_READ; // Erro ou EOF logo no início
+
+        // Se NÃO for um delimitador (ex: encontrou a primeira letra), começamos!
+        if (strchr(delimiters, c) == NULL) {
+            buffer[bytes_read] = c; // Guarda a primeira letra
+            bytes_read++;
+            break; // Sai do loop de "saltar espaços"
+        }
+        // Se for um delimitador (espaço extra), continua a ler o próximo byte...
+    }
 
     while (bytes_read < size - 1) {
-        char c;
-        ssize_t res = read(fd, &c, 1);
+        res = read(fd, &c, 1);
 
         if (res == 0) break; // EOF (Ligação fechada)
         if (res < 0) return ERR_TCP_READ;
@@ -124,7 +139,7 @@ int download_file_from_socket(int fd, const char *fname, long fsize) {
     // TODO QUERO SO DEIXAR SOBREESCREVER FICHEIROS JA EXISTENTES? PERGUNTAR AO BRANQUINHO
     FILE *file = fopen(fname, "wb"); // wb = Overwrite/Create
     if (!file) return ERR_FILE_CREATE;
-
+    // TODO VER SE POSSO DAR DONWLOAD PRA UMA PASTA ESPECIFICA NO MEU PROJETO para n ter lixo na pasta do projeto
     char buffer[4096]; // TODO meter em constante e ver o tamanho que quero
     long bytes_received = 0;
     ssize_t n_read;
