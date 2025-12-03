@@ -34,7 +34,7 @@ int init_tcp_master(int port) {
         return -1;
     }
 
-    printf("TCP Master à escuta na porta %d...\n", port);
+    printf("TCP Master à escuta na porta %d...\n", port);//ate aqui ja esta no connection.c, ainda n pus a parte do accept
 
     client_fd = accept(server_fd, (struct sockaddr *)&client_addr, &client_len);
     if (client_fd < 0) {

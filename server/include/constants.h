@@ -6,8 +6,15 @@
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/select.h>
+#include <netinet/in.h>
+#include <errno.h>
 
 #include "../../common/common.h"
+
+#define MAX_CLIENTS FD_SETSIZE
 
 typedef enum {
     NO_ERR = 0, // No error
