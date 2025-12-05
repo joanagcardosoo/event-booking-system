@@ -2,7 +2,10 @@
 #define __PROTOTYPES_H__
 
 #include "constants.h"
+#include "globals.h"
 
+//signal.c
+void handle_sig(int sig);
 
 //connection.c
 int setup_server(int port);

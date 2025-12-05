@@ -73,6 +73,7 @@ void run_server_loop() {
 
         // ⚡ UDP mensagem recebida
         if (FD_ISSET(udp_socket_fd, &read_fds)) {
+            printf("Mensagem UDP recebida\n");
             handle_udp_message();
         }
 
@@ -91,6 +92,7 @@ void run_server_loop() {
         for (int i = 0; i < MAX_CLIENTS; i++) {
             int fd = tcp_clients[i];
             if (fd != -1 && FD_ISSET(fd, &read_fds)) {
+                printf("Dados recebidos do cliente TCP: fd=%d\n", fd);
                 if (handle_tcp_message(fd) < 0) {
                     printf("Cliente TCP desconectou-se: fd=%d\n", fd);
                     remove_tcp_client(fd);
