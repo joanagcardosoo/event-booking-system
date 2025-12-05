@@ -100,7 +100,7 @@ int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
     char c;
     ssize_t res;
 
-    // 1. IGNORAR ESPAÇOS INICIAIS (Skip leading delimiters) // TODO VERIFICAR ISTO, SE ESTA BEM, SE QUERO MESMO FZR ASSIM OU SE HA OUTRA MANEIRA
+    // IGNORAR ESPAÇOS INICIAIS (Skip leading delimiters) // TODO VERIFICAR ISTO, SE ESTA BEM, SE QUERO MESMO FZR ASSIM OU SE HA OUTRA MANEIRA. Mas sque é msm erro do server do prof de mandar estes espaços a mais qd n devia
     while (TRUE) {
         res = read(fd, &c, 1);
         if (res <= 0) return ERR_TCP_READ; // Erro ou EOF logo no início

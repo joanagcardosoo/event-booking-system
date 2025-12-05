@@ -5,12 +5,15 @@
 
 
 //connection.c
-void setup_server(int port);
+int setup_server(int port);
 int setup_tcp(int port);
 int setup_udp(int port);
 
 //event_loop.c
 void run_server_loop();
+
+void handle_udp_message(); // prototipo temporario
+int handle_tcp_message(int fd); // prototipo temporario
 
 
 //tcp_master.c

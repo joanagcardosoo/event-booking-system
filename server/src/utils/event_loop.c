@@ -30,6 +30,13 @@ static void remove_tcp_client(int fd) {
     }
 }
 
+void handle_udp_message() { // prototipo temporario
+    return;
+}
+int handle_tcp_message(int fd) { // prototipo temporario
+    return fd;
+}
+
 /* Loop principal */
 void run_server_loop() {
     fd_set read_fds;

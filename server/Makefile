@@ -1,43 +1,45 @@
-# Compilador
+# 1. Variáveis do Compilador e Flags
 CC = gcc
+CFLAGS = -g -Wall -Wextra -Iinclude
+LDFLAGS =
 
-# Flags de compilação
-CFLAGS = -Wall -Wextra -Iinclude
+# 2. Nome do Executável
+EXEC = server
 
-# Diretórios
-SRC_DIR = src
-OBJ_DIR = obj
+# 3. Pastas
+OBJDIR = obj
 
-# Ficheiros fonte
-SRC = $(SRC_DIR)/main.c \
-      $(SRC_DIR)/tcp_master.c
+# 4. Ficheiros Fonte e Objeto
+# Encontra *todos* os ficheiros .c dentro da pasta 'src'
+SOURCES := $(shell find src -type f -name '*.c')
 
-# Ficheiros objeto
-OBJ = $(SRC:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
+# Mapeia a árvore de 'src' para 'obj'
+OBJECTS := $(patsubst src/%.c, $(OBJDIR)/%.o, $(SOURCES))
 
-# Nome do executável
-TARGET = server
+# 5. Regras
+.PHONY: all clean run
 
-# Regra principal
-all: $(TARGET)
+# Regra 'all': cria o executável
+all: $(EXEC)
 
-# Criar executável
-$(TARGET): $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $^
+# Linkagem
+$(EXEC): $(OBJECTS)
+	@echo "Ligando (Linking) o executável..."
+	$(CC) $(LDFLAGS) -o $@ $^
+	@echo "Executável '$(EXEC)' criado com sucesso."
 
-# Compilar .c para .o
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
-	@mkdir -p $(OBJ_DIR)
+# Regra para compilar cada .c para o .o correspondente
+$(OBJDIR)/%.o: src/%.c
+	@mkdir -p $(@D)
+	@echo "Compilando $<..."
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Limpar binários e objetos
+# Limpar tudo
 clean:
-	rm -rf $(OBJ_DIR) $(TARGET)
+	@echo "A limpar..."
+	rm -f $(EXEC)
+	rm -rf $(OBJDIR)
 
-# Limpar apenas objetos
-cleanobj:
-	rm -rf $(OBJ_DIR)
-
-# Executar o servidor
-run: $(TARGET)
-	./$(TARGET)
+# Executar servidor
+run: $(EXEC)
+	./$(EXEC)

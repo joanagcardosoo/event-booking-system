@@ -6,6 +6,6 @@
 static int tcp_master_socket_fd = -1;
 static int udp_socket_fd = -1;
 
-static int tcp_clients[MAX_CLIENTS];
+extern int tcp_clients[MAX_CLIENTS];
 
 #endif // __GLOBALS_H__
