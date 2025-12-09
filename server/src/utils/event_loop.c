@@ -67,6 +67,7 @@ void run_server_loop() {
         int activity = select(max_fd + 1, &read_fds, NULL, NULL, NULL);
 
         if (activity < 0 && errno != EINTR) {
+            printf("Erro no select\n");
             perror("select");
             continue;
         }
@@ -80,6 +81,7 @@ void run_server_loop() {
         // ⚡ Nova conexão TCP
         if (FD_ISSET(tcp_master_socket_fd, &read_fds)) {
             int new_fd = accept(tcp_master_socket_fd, NULL, NULL);
+            printf("nova ligação TCP…\n");
             if (new_fd < 0) {
                 perror("accept");
             } else {
@@ -91,6 +93,7 @@ void run_server_loop() {
         // ⚡ Dados de clientes TCP activos
         for (int i = 0; i < MAX_CLIENTS; i++) {
             int fd = tcp_clients[i];
+            printf("Checking TCP client fd=%d\n", fd);
             if (fd != -1 && FD_ISSET(fd, &read_fds)) {
                 printf("Dados recebidos do cliente TCP: fd=%d\n", fd);
                 if (handle_tcp_message(fd) < 0) {
