@@ -131,6 +131,6 @@ typedef enum {
     ERR_FILE_READ,
     ERR_FILE_WRITE
 
-    } ErrorCode; // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
+} ErrorCode; // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
 
 #endif // __CONSTANTS_H__

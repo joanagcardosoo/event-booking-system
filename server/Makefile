@@ -4,7 +4,7 @@ CFLAGS = -g -Wall -Wextra -Iinclude
 LDFLAGS =
 
 # 2. Nome do Executável
-EXEC = server
+EXEC = ES
 
 # 3. Pastas
 OBJDIR = obj
