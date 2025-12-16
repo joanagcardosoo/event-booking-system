@@ -70,23 +70,43 @@ Event* db_find_event(char *eid) {
     return NULL;
 }
 
+
 // Cria um novo evento e adiciona ao fim da lista
 // Retorna o ponteiro para o novo evento ou NULL se falhar
 Event* db_create_event(char *title, char *desc_file, char *date, char *time, int duration, char *owner_uid, int max_seats) {
+    
+    // 1. Verificar Limite do Protocolo (Max 999 eventos)
+    // O enunciado define o EID como 3 dígitos (001-999)
+    if (server_state.num_events >= 999) {
+        // Opcional: Podes definir um erro global aqui ou apenas retornar NULL
+        return NULL;  // TODO DEFINIR ERRO GLOBAL
+    }
+    
     Event *new_event = malloc(sizeof(Event));
     if (!new_event) return NULL;
 
     // Gerar EID (Simples: num_events + 1)
     // Nota: Em projeto real, terias de ver qual o maior ID atual para não repetir se apagares eventos do meio.
     // Mas para este projeto, num_events + 1 costuma servir se não implementares "remover evento".
-    sprintf(new_event->eid, "%03d", server_state.num_events + 1);
+    int next_id = server_state.num_events + 1;
+    snprintf(new_event->eid, sizeof(new_event->eid), "%03d", next_id); // TODO AQUI ESTÁ A DAR WARNING, RESOLVER
 
     strncpy(new_event->title, title, TITLE_SIZE);
+    new_event->title[TITLE_SIZE - 1] = '\0';
+
     strncpy(new_event->description_filename, desc_file, FILENAME_SIZE);
+    new_event->description_filename[FILENAME_SIZE - 1] = '\0';
+
     strncpy(new_event->date, date, DATE_SIZE);
+    new_event->date[DATE_SIZE - 1] = '\0';
+
     strncpy(new_event->time, time, TIME_SIZE);
+    new_event->time[TIME_SIZE - 1] = '\0';
+
     new_event->duration = duration;
+    
     strncpy(new_event->owner_uid, owner_uid, UID_SIZE);
+    new_event->owner_uid[UID_SIZE - 1] = '\0';
     
     new_event->max_seats = max_seats;
     new_event->reserved_seats = 0;

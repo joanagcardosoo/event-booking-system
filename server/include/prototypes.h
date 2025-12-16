@@ -14,8 +14,9 @@ int setup_udp(int port);
 void handle_sig(int sig);
 
 // --- storage.c (Isto resolve o warning do main.c) ---
-void load_state();
-void save_state();
+int load_state();
+int save_state();
+void clean_server_state();
 
 // --- event_loop.c ---
 void run_server_loop();
@@ -73,5 +74,8 @@ int db_add_reservation(Event *event, char *uid);
 
 // Signals
 
+
+// Errors
+void handle_load_state_error(ErrorCode error_code);
 
 #endif // __PROTOTYPES_H__

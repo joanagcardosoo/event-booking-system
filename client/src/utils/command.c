@@ -28,7 +28,7 @@ CommandCode get_command_code(const char *command_str) {
 
 int process_command(CommandCode command, const char *input) {
     
-    int status = NO_ERR;
+    int status = NO_ERR; // TODO TORNAR O STATUS NUM GLOBAL
 
     switch (command) {
         case CMD_LOGIN:

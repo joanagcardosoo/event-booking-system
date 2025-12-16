@@ -22,7 +22,6 @@
 #include "../../common/common.h"
 
 #define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
-#define MAX_PORT 65535
 #define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
 
 #define TV_SEC 5

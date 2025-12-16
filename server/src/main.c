@@ -8,11 +8,14 @@ pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Trinco da BD
 
 int main(int argc, char *argv[]) {
 
+    int status;
+
     // Inicializar Sinais e Estado 
     signal(SIGINT, handle_sig);
     signal(SIGPIPE, SIG_IGN); // IMPORTANTE: Ignorar SIGPIPE para não crashar se um cliente cair
 
-    load_state(); 
+    status = load_state(); // TODO TENHO QUE DETETAR SE O VERBOSE MODE ESTÁ ON ANTES DISTO PRA IMPRIMIR OS PRINTS DE LÁ
+    if (status) handle_load_state_error(status);
 
     load_arguments(argc, argv);
 

@@ -140,9 +140,59 @@ typedef enum {
     CMD_CPS  // Change Pass
 } CommandCode;
 
-typedef enum {
-    NO_ERR = 0, // No error
-} ErrorCode;
+// ... (código existente) ...
 
+// --- CÓDIGOS DE ERRO (SERVER-SIDE) ---
+typedef enum {
+    NO_ERR = 0,
+
+    // --- ERROS DE SISTEMA / REDE ---
+    ERR_SOCKET_CREATE,
+    ERR_SOCKET_BIND,
+    ERR_SOCKET_LISTEN,
+    ERR_SOCKET_OPT,     // setsockopt
+    ERR_SELECT_FAIL,
+    ERR_ACCEPT_FAIL,
+    ERR_RECV_FAIL,
+    ERR_SEND_FAIL,
+    ERR_THREAD_CREATE,
+
+    // --- ERROS DE ARGUMENTOS / CONFIGURAÇÃO ---
+    ERR_ARGS_INVALID,   // Porta inválida, flag desconhecida
+    ERR_PORT_RANGE,
+
+    // --- ERROS DE PROTOCOLO (CLIENTE MANDOU LIXO) ---
+    ERR_PROTO_FORMAT,   // Mensagem mal formatada (sscanf falhou)
+    ERR_PROTO_CMD,      // Comando desconhecido
+
+    // --- ERROS DE NEGÓCIO (DATABASE) ---
+    // Login/User
+    ERR_DB_USER_EXISTS,
+    ERR_DB_USER_NOT_FOUND,
+    ERR_DB_PASS_WRONG,
+    ERR_DB_NOT_LOGGED,
+    
+    // Eventos
+    ERR_DB_EVENT_NOT_FOUND,
+    ERR_DB_EVENT_EXISTS,
+    ERR_DB_EVENT_OWNER,   // Tentou fechar evento que não é dele
+    ERR_DB_EVENT_FULL,    // Evento cheio (Sold Out)
+    ERR_DB_EVENT_CLOSED,  // Evento já fechado manualmente
+    ERR_DB_EVENT_PAST,    // Data já passou
+
+    // Reservas
+    ERR_DB_RES_ALREADY,   // Já tem reserva (opcional)
+    ERR_DB_RES_LIMIT,     // Limite de reservas excedido
+
+    // --- ERROS DE FICHEIROS ---
+    ERR_FILE_OPEN,
+    ERR_FILE_WRITE,
+    ERR_FILE_READ,
+    ERR_FILE_SIZE,        // Ficheiro demasiado grande (>10MB)
+
+    // --- ERROS DE MEMÓRIA ---
+    ERR_MALLOC_FAIL
+
+} ErrorCode; // TODO MUDAR NOME PRA SERVER ERROR CODE E CLIENT ERROR CODE ?
 
 #endif // __CONSTANTS_H__
