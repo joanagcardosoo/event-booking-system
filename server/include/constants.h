@@ -1,35 +1,148 @@
 #ifndef __CONSTANTS_H__
-#define __CONSTANTS_H__ 
+#define __CONSTANTS_H__
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <signal.h>
 #include <unistd.h>
-#include <arpa/inet.h>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <sys/select.h>
-#include <netinet/in.h>
+#include <string.h>
 #include <errno.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <netinet/in.h>
+#include <time.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <sys/select.h>
+#include <pthread.h>
 
 #include "../../common/common.h"
 
-#define MAX_CLIENTS FD_SETSIZE // Maximum number of simultaneous TCP clients TODO NAO SEI SE QUERO DEIXAR COMO ESTE NUMERO ELE É GIGANTE POSSO METER UM NUM MAIS PEQUNEO
 
+// --- LIMITES DO PROTOCOLO (Tamanhos de Strings apenas) ---
+#define UID_SIZE 6 // 5 digitos + \0
+#define PASS_SIZE 9 // 8 caracteres + \0
+#define EID_SIZE 4 // 3 digitos + \0
 
-// Muda o MAX_CLIENTS para algo gerível
-//#define MAX_CLIENTS 30  // TODO NAO QUERO ISTO E VER O DEFAULT PORT
-//#define DEFAULT_PORT 58011 // 58000 + GN (Teu grupo)
+// Constantes para os Eventos (Resolvendo o teu TODO)
+#define TITLE_SIZE 25      // Protocolo costuma definir limites
+#define FILENAME_SIZE 25   
+#define DATE_SIZE 11       // "DD-MM-YYYY" + '\0'
+#define TIME_SIZE 6        // "HH:MM" + '\0'
 
-// Adiciona os tamanhos buffers
+// --- BUFFERS ---
 #define MAX_UDP_BUFFER 4096
 #define MAX_TCP_BUFFER 4096
+#define MAX_TASK_QUEUE 50
 
+// --- ESTRUTURAS DE DADOS (DATABASE - LISTAS LIGADAS) ---
+
+// 1. Utilizador (Nó da Lista)
+
+typedef struct User {
+    char uid[UID_SIZE];
+    char password[PASS_SIZE];
+    int logged_in;
+    struct User *next; // Ponteiro para o próximo user
+} User;
+
+// 2. Reserva (Nó da Lista dentro do Evento)
+
+typedef struct Reservation {
+    char uid[UID_SIZE];
+    struct Reservation *next; // Ponteiro para a próxima reserva
+} Reservation;
+
+
+// 3. Evento (Nó da Lista)
+
+typedef struct Event {
+    char eid[EID_SIZE];
+    char title[TITLE_SIZE];
+    char description_filename[FILENAME_SIZE];
+    char date[DATE_SIZE]; // METER TUDO COMO CONSTANTES TODO
+    char time[TIME_SIZE];
+    int duration;
+    char owner_uid[UID_SIZE];
+    int max_seats;
+    int reserved_seats;
+    // Lista de Reservas (Sem limites!)
+    Reservation *reservations_head;
+    // Próximo Evento
+    struct Event *next;
+} Event;
+
+// 4. Estado Global
+typedef struct {
+    // Cabeças das Listas (Em vez de arrays fixos)
+    User *users_head;
+    Event *events_head;
+    // Contadores (Opcional, mas útil)
+    int num_users;
+    int num_events;
+} ServerState;
+
+// --- ESTRUTURAS DA THREAD POOL (Lógica do teu Colega) ---
+
+typedef enum {
+    JOB_UDP,
+    JOB_TCP
+} TaskType;
+
+
+
+typedef struct {
+    TaskType type;
+    int socket_fd;
+    struct sockaddr_in client_addr;
+    socklen_t addr_len;
+    char udp_data[MAX_UDP_BUFFER];
+} Task;
+
+typedef struct {
+    Task tasks[MAX_TASK_QUEUE]; // Array circular para a Queue (Isto pode ser fixo, é só buffer)
+    int front;
+    int rear;
+    int count;
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+} TaskQueue;
+
+typedef struct {
+    // --- Configuração ---
+    int verbose_mode;
+    int ESport;
+    // --- Rede e Runtime ---
+    int udp_socket;
+    int tcp_socket;
+    struct timeval timeout;
+    fd_set read_fds; // O conjunto mestre
+    fd_set temp_fds; // O conjunto temporário
+    int max_fd; // Necessário para o select
+} ServerSettings;
+
+typedef enum {
+    CMD_UNKNOWN,
+
+    // --- UDP (User Management)
+    CMD_LIN, // Login
+    CMD_LOU, // Logout
+    CMD_UNR, // Unregister
+    CMD_LME, // List My Events
+    CMD_LMR, // List My Reservations
+    
+    // --- TCP (Event Management)
+    CMD_CRE, // Create
+    CMD_CLS, // Close
+    CMD_LST, // List All
+    CMD_SED, // Show Event Data
+    CMD_RID, // Reserve ID
+    CMD_CPS  // Change Pass
+} CommandCode;
 
 typedef enum {
     NO_ERR = 0, // No error
-    ERR_TCP_MASTER_INIT
 } ErrorCode;
 
-#endif
+
+#endif // __CONSTANTS_H__

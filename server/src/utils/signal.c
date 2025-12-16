@@ -1,33 +1,41 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include <signal.h>
+
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-#include "../../include/state.h"
-
-void handle_sig(int sig) {
-    printf("\nSignal %d (%s) received. Exiting...\n", sig, strsignal(sig));
+void handle_sig(int sig) { // TODO REVER ESTA FUNCAO COMO UM TODO
+    // strsignal pode não estar disponível em todos os sistemas estritamente ANSI, 
+    // mas em Linux funciona. Se der erro, usa apenas o número.
+    printf("\n[Signal] Signal %d received. Saving state and exiting...\n", sig);
     
-    save_state(); // TODO METER COMMENT
+    // 1. Guardar a Base de Dados (Listas Ligadas)
+    save_state(); 
     
-    // Fechar sockets de clientes TCP
-    for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (tcp_clients[i] != -1) {
-            close(tcp_clients[i]);
-            tcp_clients[i] = -1;
-        }
+    // 2. Fechar Sockets Principais
+    // Não precisamos de fechar os clientes individuais manualmente, 
+    // o SO faz isso no exit().
+    
+    if (settings.tcp_socket != -1) {
+        printf("[Signal] Closing TCP Master Socket...\n");
+        close(settings.tcp_socket);
+        settings.tcp_socket = -1;
     }
 
-    // Fechar master TCP
-    if (tcp_master_socket_fd != -1) {
-        close(tcp_master_socket_fd);
-        tcp_master_socket_fd = -1;
+    if (settings.udp_socket != -1) {
+        printf("[Signal] Closing UDP Socket...\n");
+        close(settings.udp_socket);
+        settings.udp_socket = -1;
     }
 
-    // Fechar UDP
-    if (udp_socket_fd != -1) {
-        close(udp_socket_fd);
-        udp_socket_fd = -1;
-    }
+    // 3. Limpar Thread Pool (Opcional, mas boa prática)
+    // Num projeto escolar, o exit limpa a memória, mas aqui fica a nota
+    // que poderíamos fazer free(thread_pool) se quiséssemos ser perfecionistas.
 
+    printf("[Signal] Server shutdown complete.\n");
     exit(0);
 }

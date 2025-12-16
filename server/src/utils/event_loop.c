@@ -1,118 +1,68 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <sys/select.h>
+#include <unistd.h> 
+
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-/* Inicializa a lista de clientes */
-static void init_client_list() {
-    for (int i = 0; i < MAX_CLIENTS; i++) tcp_clients[i] = -1;
-}
-
-/* Adiciona um novo cliente TCP */
-static void add_tcp_client(int fd) {
-    for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (tcp_clients[i] == -1) {
-            tcp_clients[i] = fd;
-            return;
-        }
-    }
-    perror("Máximo de clientes TCP atingido.\n"); //TODO
-    close(fd);
-}
-
-/* Remove cliente */
-static void remove_tcp_client(int fd) {
-    for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (tcp_clients[i] == fd) {
-            tcp_clients[i] = -1;
-            close(fd);
-            return;
-        }
-    }
-}
-
-void handle_udp_message() { // prototipo temporario
-    return;
-}
-int handle_tcp_message(int fd) { // prototipo temporario
-    return fd;
-}
-
-/* Loop principal */
 void run_server_loop() {
-    fd_set read_fds;
-    int max_fd;
+    // 1. Inicializar Sets (Só Master e UDP)
+    FD_ZERO(&settings.read_fds);
+    FD_SET(settings.udp_socket, &settings.read_fds);
+    FD_SET(settings.tcp_socket, &settings.read_fds);
 
-    init_client_list();
+    // Max FD inicial
+    settings.max_fd = (settings.udp_socket > settings.tcp_socket) ? settings.udp_socket : settings.tcp_socket;
+
+    printf("[Loop] Server running in Transactional Mode (Accept -> Process -> Close).\n");
 
     while (1) {
-        FD_ZERO(&read_fds);
+        settings.temp_fds = settings.read_fds;
 
-        // adicionar TCP master
-        FD_SET(tcp_master_socket_fd, &read_fds);
-        max_fd = tcp_master_socket_fd;
-
-        // adicionar UDP
-        FD_SET(udp_socket_fd, &read_fds);
-        if (udp_socket_fd > max_fd) max_fd = udp_socket_fd;
-
-        // adicionar clientes TCP activos
-        for (int i = 0; i < MAX_CLIENTS; i++) {
-            int fd = tcp_clients[i];
-            if (fd != -1) {
-                FD_SET(fd, &read_fds);
-                if (fd > max_fd) max_fd = fd;
-            }
-        }
-
-        int activity = select(max_fd + 1, &read_fds, NULL, NULL, NULL);
+        // O Select bloqueia aqui.
+        // Só acorda se houver DADOS UDP ou NOVA CONEXÃO TCP.
+        int activity = select(settings.max_fd + 1, &settings.temp_fds, NULL, NULL, NULL);
 
         if (activity < 0 && errno != EINTR) {
-            printf("Erro no select\n");
-            perror("select");
+            perror("select error");
             continue;
         }
 
-        // ⚡ UDP mensagem recebida
-        if (FD_ISSET(udp_socket_fd, &read_fds)) {
-            printf("Mensagem UDP recebida\n");
-            handle_udp_message();
-        }
+        // --- CASO 1: MENSAGEM UDP ---
+        if (FD_ISSET(settings.udp_socket, &settings.temp_fds)) {
+            char buffer[MAX_UDP_BUFFER];
+            struct sockaddr_in client_addr;
+            socklen_t addr_len = sizeof(client_addr);
 
-        // ⚡ Nova conexão TCP
-        if (FD_ISSET(tcp_master_socket_fd, &read_fds)) {
-            int new_fd = accept(tcp_master_socket_fd, NULL, NULL);
-            printf("nova ligação TCP…\n");
-            if (new_fd < 0) {
-                perror("accept");
-            } else {
-                printf("Novo cliente TCP: fd=%d\n", new_fd);
-                add_tcp_client(new_fd);
+            ssize_t n = recvfrom(settings.udp_socket, buffer, sizeof(buffer)-1, 0, 
+                                (struct sockaddr *)&client_addr, &addr_len);
+            
+            if (n > 0) {
+                buffer[n] = '\0';
+                push_task(JOB_UDP, -1, buffer, client_addr);
             }
         }
 
-        // ⚡ Dados de clientes TCP activos
-        for (int i = 0; i < MAX_CLIENTS; i++) {
-            int fd = tcp_clients[i];
-            printf("Checking TCP client fd=%d\n", fd);
-            if (fd != -1 && FD_ISSET(fd, &read_fds)) {
-                printf("Dados recebidos do cliente TCP: fd=%d\n", fd);
-                if (handle_tcp_message(fd) < 0) {
-                    printf("Cliente TCP desconectou-se: fd=%d\n", fd);
-                    remove_tcp_client(fd);
-                }
+        // --- CASO 2: NOVA CONEXÃO TCP (Master) ---
+        if (FD_ISSET(settings.tcp_socket, &settings.temp_fds)) {
+            struct sockaddr_in client_addr;
+            socklen_t addr_len = sizeof(client_addr);
+            
+            int new_fd = accept(settings.tcp_socket, (struct sockaddr *)&client_addr, &addr_len);
+            
+            if (new_fd >= 0) {
+                if (settings.verbose_mode) printf("[Main] Accepted TCP Client: %d\n", new_fd);
+                
+                // Manda o socket DIRETAMENTE para a thread.
+                // NÃO adicionamos ao FD_SET. A thread vai tratar e fechar.
+                push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0});
+                
+            } else {
+                perror("accept error");
             }
         }
     }
 }
-/*
-1. prepara lista de sockets
-2. chama select()
-3. select espera
-4. acontece alguma coisa:
-   - UDP recebeu mensagem
-   - nova ligação TCP
-   - dados de um cliente TCP
-   - cliente TCP fechou ligação
-5. trata do acontecimento
-6. volta ao início
-*/

@@ -4,18 +4,74 @@
 #include "constants.h"
 #include "globals.h"
 
-//signal.c
-void handle_sig(int sig);
-
-//connection.c
+// --- connection.c ---
+int load_arguments(int argc, char *argv[]);
 int setup_server(int port);
 int setup_tcp(int port);
 int setup_udp(int port);
 
-//event_loop.c
+// --- signal.c ---
+void handle_sig(int sig);
+
+// --- storage.c (Isto resolve o warning do main.c) ---
+void load_state();
+void save_state();
+
+// --- event_loop.c ---
 void run_server_loop();
 
-void handle_udp_message(); // prototipo temporario
-int handle_tcp_message(int fd); // prototipo temporario
+// --- command.c (Isto resolve os warnings do thread_pool.c) ---
+CommandCode get_server_command(const char *code_str);
+void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
+int process_tcp_request(int client_fd);
+
+// --- HANDLERS (Operações) ---
+// Adiciona isto para o compilador não reclamar
+int read_until(int fd, char *buffer, int size, char *delimiters);
+void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void handle_unr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+
+int handle_cre(int fd);
+int handle_cls(int fd);
+int handle_lst(int fd);
+int handle_sed(int fd);
+int handle_rid(int fd);
+int handle_cps(int fd);
+
+// --- tcp.c ---
+int send_tcp_response(int client_fd, const char *message);
+int read_until(int fd, char *buffer, int size, char *delimiters);
+int read_exact(int fd, char *buffer, int size);
+
+// --- udp.c ---
+void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
+
+// --- thread_pool.c ---
+void init_thread_pool(int num_threads);
+void push_task(TaskType type, int fd, char *data, struct sockaddr_in addr);
+
+// --- commands.c ---
+CommandCode get_command_code(const char *command_str);
+int process_command(CommandCode command, const char *input);
+
+// --- DATABASE HELPERS (database.c) ---
+// Users
+User* db_find_user(char *uid);
+User* db_create_user(char *uid, char *pass);
+int db_delete_user(char *uid);
+
+// Events
+Event* db_find_event(char *eid);
+Event* db_create_event(char *title, char *desc_file, char *date, char *time, int duration, char *owner_uid, int max_seats);
+
+// Reservations
+int db_user_has_reservation(Event *event, char *uid);
+int db_add_reservation(Event *event, char *uid);
+
+// Signals
+
 
 #endif // __PROTOTYPES_H__
