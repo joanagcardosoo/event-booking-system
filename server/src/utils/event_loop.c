@@ -42,7 +42,9 @@ void run_server_loop() {
             
             if (n > 0) {
                 buffer[n] = '\0';
-                push_task(JOB_UDP, -1, buffer, client_addr);
+                push_task(JOB_UDP, -1, buffer, client_addr); // porque é que aqui n estamos a mandar settings.udp_socket em vez de -1 ?
+                // aliás, para que é que é preciso as settings com as sockets se elas já fazem parte das tasks?
+                // náo dava só para mandar por aqui como simples fds, e no push task enviar esses fds para o task.socket_fd (como ja fazemos em tcp)
             }
         }
 
@@ -55,6 +57,7 @@ void run_server_loop() {
             
             if (new_fd >= 0) {
                 if (settings.verbose_mode) printf("[Main] Accepted TCP Client: %d\n", new_fd);
+                printf("[Main] Accepted TCP Client: %d\n", new_fd);
                 
                 // Manda o socket DIRETAMENTE para a thread.
                 // NÃO adicionamos ao FD_SET. A thread vai tratar e fechar.

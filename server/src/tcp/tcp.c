@@ -46,6 +46,7 @@ int read_until(int fd, char *buffer, int size, char *delimiters) {
 
     while (i < size - 1) {
         n = read(fd, &c, 1);
+        printf("Read byte: '%c' (n=%d)\n", c, n); // DEBUG
         
         if (n == 1) {
             // Verifica se o caracter lido é um dos delimitadores
@@ -62,7 +63,9 @@ int read_until(int fd, char *buffer, int size, char *delimiters) {
             return -1; // Erro de leitura
         }
     }
+    printf("Total bytes read before delimiter: %d\n", i); // DEBUG
     buffer[i] = '\0';
+    printf("Buffer content: '%s'\n", buffer); // DEBUG
     return i; // Retorna número de bytes lidos
 }
 

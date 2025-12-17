@@ -13,6 +13,7 @@
 // Mutex ESTÁTICO (só visível neste ficheiro) para proteger a escrita UDP
 static pthread_mutex_t udp_write_mutex = PTHREAD_MUTEX_INITIALIZER;
 
+
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message) {
     // AQUI SIM, precisamos de mutex porque o udp_socket é PARTILHADO
     pthread_mutex_lock(&udp_write_mutex);

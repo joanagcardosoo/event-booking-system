@@ -52,7 +52,9 @@ int process_tcp_request(int client_fd) {
     // O ideal aqui é ler o comando. O teu `read_until` é útil aqui!
     
     // Vamos supor que lês o token inicial:
-    if (read_until(client_fd, code, sizeof(code), " \n") != 0) return -1;
+    // ele aqui só lê os 3 primeiros caracteres do socket, nao esta a verificar se n veio um CREAA em vez de CRE, ns se é para verificar isto idk TODO
+    if (read_until(client_fd, code, sizeof(code), " \n") == 0) return -1;
+
 
     CommandCode cmd = get_server_command(code);
 
@@ -73,6 +75,21 @@ int process_tcp_request(int client_fd) {
 // --- STUBS (Funções vazias para compilar) ---
 // Quando implementares a lógica real, apagas isto daqui e escreves a sério.
 
+void handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer){
+    (void)buffer;
+
+    printf("Sending RLI OK to client\n");
+
+    send_udp_response(
+        udp_fd,
+        addr,
+        len,
+        "RLI OK\n"
+    );
+}
+
+
+/*
 void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     (void)fd; (void)addr; (void)len; (void)buffer;
     printf("TODO: Implementar Login\n");
@@ -80,7 +97,8 @@ void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     printf("Sending OK response to client: fd %d\n", fd);
     send(fd, "OK", 2, 0);
 
-}
+}*/
+
 void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     (void)fd; (void)addr; (void)len; (void)buffer;
     printf("TODO: Implementar Logout\n");
@@ -98,7 +116,16 @@ void handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     printf("TODO: Implementar List My Reservations\n");
 }
 
-int handle_cre(int fd) { (void)fd; printf("TODO: Create\n"); return 0; }
+int handle_cre(int fd) {
+
+    printf("[TCP] CREATE recebido\n");
+
+    // resposta mínima só para testar
+    send_tcp_response(fd, "RCR OK\n");
+
+    return 0;
+}
+
 int handle_cls(int fd) { (void)fd; printf("TODO: Close\n"); return 0; }
 int handle_lst(int fd) { (void)fd; printf("TODO: List\n"); return 0; }
 int handle_sed(int fd) { (void)fd; printf("TODO: Show Data\n"); return 0; }

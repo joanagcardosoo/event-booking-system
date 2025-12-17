@@ -28,10 +28,12 @@ void *worker_thread(void *arg) {
         // 2. Processar
         if (task.type == JOB_UDP) {
             process_udp_request(settings.udp_socket, &task.client_addr, 
-                              task.addr_len, task.udp_data);
+                              task.addr_len, task.udp_data); 
+            // porque nao aqui nao mandar só a struct TASK e depois lá desfaze-la? isto assumindo que podemos ir buscar o fd a task.socket_fd  
         } 
         else if (task.type == JOB_TCP) {
             // A thread lê, processa e responde
+            printf("[Thread] Processing TCP Client %d.\n", task.socket_fd);
             process_tcp_request(task.socket_fd);
             
             // FIM DA TRANSAÇÃO: FECHAR O SOCKET OBRIGATORIAMENTE
@@ -57,7 +59,7 @@ void init_thread_pool(int num_threads) {
 
 void push_task(TaskType type, int fd, char *data, struct sockaddr_in addr) {
     pthread_mutex_lock(&queue_mutex);
-    
+
     if (task_queue.count < MAX_TASK_QUEUE) {
         int r = task_queue.rear;
         task_queue.tasks[r].type = type;
@@ -65,7 +67,8 @@ void push_task(TaskType type, int fd, char *data, struct sockaddr_in addr) {
         task_queue.tasks[r].client_addr = addr;
         task_queue.tasks[r].addr_len = sizeof(addr);
         
-        if (data) strncpy(task_queue.tasks[r].udp_data, data, MAX_UDP_BUFFER);
+        if (data) strncpy(task_queue.tasks[r].udp_data, data, MAX_UDP_BUFFER); // O chat disse que se len de data == max_udp_buffer dps n passava o \0, lidar? TODO 
+        else task_queue.tasks[r].udp_data[0] = '\0';        
         
         task_queue.rear = (task_queue.rear + 1) % MAX_TASK_QUEUE;
         task_queue.count++;
