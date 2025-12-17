@@ -19,7 +19,7 @@ int load_address(int argc, char *argv[]) {
                 fprintf(stderr, "Usage: %s [-n server_address] [-p server_port]\n", argv[0]);
                 exit(EXIT_FAILURE); // TODO DAR AQUI SO RETURN COM O ERRO
         }
-    }
+    } // TODO ISTO PERMITE RODAR ./USER -- E NAO DEVERIA
 
     if (optind < argc) {
         fprintf(stderr, "Error: Unexpected argument '%s'\n", argv[optind]);

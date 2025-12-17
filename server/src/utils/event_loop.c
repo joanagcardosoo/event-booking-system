@@ -1,14 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <errno.h>
-#include <sys/select.h>
-#include <unistd.h> 
-
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-void run_server_loop() {
+void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SEPARADO POSSO SO METER NO MAIN
     // 1. Inicializar Sets (Só Master e UDP)
     FD_ZERO(&settings.read_fds);
     FD_SET(settings.udp_socket, &settings.read_fds);
@@ -17,7 +11,10 @@ void run_server_loop() {
     // Max FD inicial
     settings.max_fd = (settings.udp_socket > settings.tcp_socket) ? settings.udp_socket : settings.tcp_socket;
 
-    printf("[Loop] Server running in Transactional Mode (Accept -> Process -> Close).\n");
+    // Mensagem de arranque (Só verbose, ou sempre? O enunciado diz que server deve imprimir msg a dizer que está pronto?)
+    // Se não diz, manter no verbose é seguro. TODO
+    if (settings.verbose_mode)
+        printf("[Main] Server ready and waiting for connections...\n");
 
     while (1) {
         settings.temp_fds = settings.read_fds;
@@ -27,24 +24,32 @@ void run_server_loop() {
         int activity = select(settings.max_fd + 1, &settings.temp_fds, NULL, NULL, NULL);
 
         if (activity < 0 && errno != EINTR) {
-            perror("select error");
-            continue;
+            perror("[Fatal] Select error");
+            break; // Se o select falhar catastroficamente, saímos do loop TODO METER ISTO NO ERRORS.C E TALVEZ DAR EXIT
         }
-
         // --- CASO 1: MENSAGEM UDP ---
         if (FD_ISSET(settings.udp_socket, &settings.temp_fds)) {
             char buffer[MAX_UDP_BUFFER];
             struct sockaddr_in client_addr;
             socklen_t addr_len = sizeof(client_addr);
 
-            ssize_t n = recvfrom(settings.udp_socket, buffer, sizeof(buffer)-1, 0, 
-                                (struct sockaddr *)&client_addr, &addr_len);
+            ssize_t n = recvfrom(settings.udp_socket, buffer, sizeof(buffer)-1, 0, (struct sockaddr *)&client_addr, &addr_len);
             
             if (n > 0) {
                 buffer[n] = '\0';
-                push_task(JOB_UDP, -1, buffer, client_addr); // porque é que aqui n estamos a mandar settings.udp_socket em vez de -1 ?
-                // aliás, para que é que é preciso as settings com as sockets se elas já fazem parte das tasks?
-                // náo dava só para mandar por aqui como simples fds, e no push task enviar esses fds para o task.socket_fd (como ja fazemos em tcp)
+
+                // CORREÇÃO: Enviamos o socket UDP explicitamente em vez de -1.
+                // Assim a thread não precisa de ler globais.
+                // O retorno -1 aqui não é crítico (perde-se um pacote UDP, acontece),
+                // mas não precisamos de fechar socket nenhum. TODO REVER ISTO E FZR ERROR HANDLING
+                push_task(JOB_UDP, settings.udp_socket, buffer, client_addr);
+            }
+            else if (n < 0) {
+                // Erro na leitura
+                // Ignoramos EINTR (interrupção de sinal) e EAGAIN (tenta de novo)
+                if (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) {
+                    perror("[UDP] Recvfrom error"); // TODO ERRORS.C
+                }
             }
         }
 
@@ -59,13 +64,14 @@ void run_server_loop() {
                 if (settings.verbose_mode) printf("[Main] Accepted TCP Client: %d\n", new_fd);
                 printf("[Main] Accepted TCP Client: %d\n", new_fd);
                 
-                // Manda o socket DIRETAMENTE para a thread.
-                // NÃO adicionamos ao FD_SET. A thread vai tratar e fechar.
-                push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0});
-                
+                if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) {
+                    close(new_fd); 
+                    if (settings.verbose_mode) 
+                        printf("[Main] Dropped TCP Client %d (Queue Full)\n", new_fd);
+                }
             } else {
-                perror("accept error");
+                perror("[Main] Accept error"); // TODO METER ISTO NO ERRORS.C
             }
         }
     }
-}
+}   

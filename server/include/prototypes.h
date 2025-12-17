@@ -21,11 +21,6 @@ void clean_server_state();
 // --- event_loop.c ---
 void run_server_loop();
 
-// --- command.c (Isto resolve os warnings do thread_pool.c) ---
-CommandCode get_server_command(const char *code_str);
-void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
-int process_tcp_request(int client_fd);
-
 // --- HANDLERS (Operações) ---
 // Adiciona isto para o compilador não reclamar
 int read_until(int fd, char *buffer, int size, char *delimiters);
@@ -46,13 +41,18 @@ int handle_cps(int fd);
 int send_tcp_response(int client_fd, const char *message);
 int read_until(int fd, char *buffer, int size, char *delimiters);
 int read_exact(int fd, char *buffer, int size);
+int process_tcp_request(int client_fd); // TODO PORQUE QUE ESTE RETORNA INT E O DO UDP RETORNA VOID
+CommandCode get_tcp_command(const char *code_str);
 
 // --- udp.c ---
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
+void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
+CommandCode get_udp_command(const char *code_str);
+
 
 // --- thread_pool.c ---
-void init_thread_pool(int num_threads);
-void push_task(TaskType type, int fd, char *data, struct sockaddr_in addr);
+int init_thread_pool(int num_threads);
+int push_task(TaskType type, int fd, char *data, struct sockaddr_in addr);
 
 // --- commands.c ---
 CommandCode get_command_code(const char *command_str);
@@ -73,9 +73,11 @@ int db_user_has_reservation(Event *event, char *uid);
 int db_add_reservation(Event *event, char *uid);
 
 // Signals
-
+void handle_sig(int sig);
 
 // Errors
-void handle_load_state_error(ErrorCode error_code);
+void handle_load_state_error(ErrorCode code);
+void handle_load_arguments_error(ErrorCode code);
+void handle_setup_server_error(ErrorCode code);
 
 #endif // __PROTOTYPES_H__

@@ -63,7 +63,7 @@ int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     }
     return 0;
 }
-/* DEIXAR AQUI SO ENQT N CONSIGO TESTAR O SHOW PQ O SERVER ESTÁ EM BAIXO, DPS DE TESTAR POSSO TIRAR ESTE LIXO DAQUI
+/* DEIXAR AQUI SO ENQT N CONSIGO TESTAR O SHOW PQ O SERVER ESTÁ EM BAIXO, DPS DE TESTAR POSSO TIRAR ESTE LIXO DAQUI TODO TIRAR
 int read_tcp_socket(int fd, char *buffer, size_t size) {
     size_t bytes_read = 0;
     memset(buffer, 0, size);

@@ -15,6 +15,8 @@
 #include <sys/stat.h>
 #include <sys/select.h>
 #include <pthread.h>
+#include <fcntl.h>
+#include <sys/sendfile.h> 
 
 #include "../../common/common.h"
 
@@ -33,7 +35,10 @@
 // --- BUFFERS ---
 #define MAX_UDP_BUFFER 4096
 #define MAX_TCP_BUFFER 4096
-#define MAX_TASK_QUEUE 50
+#define MAX_TASK_QUEUE 100
+
+
+#define MAX_PAYLOAD_SIZE (10 * 1024 * 1024) // 10MB
 
 // --- ESTRUTURAS DE DADOS (DATABASE - LISTAS LIGADAS) ---
 
@@ -140,10 +145,8 @@ typedef enum {
     CMD_CPS  // Change Pass
 } CommandCode;
 
-// ... (código existente) ...
-
 // --- CÓDIGOS DE ERRO (SERVER-SIDE) ---
-typedef enum {
+typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY USO TODOS
     NO_ERR = 0,
 
     // --- ERROS DE SISTEMA / REDE ---
@@ -191,7 +194,12 @@ typedef enum {
     ERR_FILE_SIZE,        // Ficheiro demasiado grande (>10MB)
 
     // --- ERROS DE MEMÓRIA ---
-    ERR_MALLOC_FAIL
+    ERR_MALLOC_FAIL,
+
+    // --- ERROS DE ARGUMENTOS / CONFIGURAÇÃO ---
+    ERR_ARGS_USAGE,         // Erro genérico de utilização (flag desconhecida)
+    ERR_ARGS_INVALID_PORT,  // Porta fora do range ou não numérica
+    ERR_ARGS_UNEXPECTED    // Argumentos "soltos" não esperados
 
 } ErrorCode; // TODO MUDAR NOME PRA SERVER ERROR CODE E CLIENT ERROR CODE ?
 

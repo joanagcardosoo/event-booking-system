@@ -89,7 +89,19 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, int
     // Nota: Em projeto real, terias de ver qual o maior ID atual para não repetir se apagares eventos do meio.
     // Mas para este projeto, num_events + 1 costuma servir se não implementares "remover evento".
     int next_id = server_state.num_events + 1;
-    snprintf(new_event->eid, sizeof(new_event->eid), "%03d", next_id); // TODO AQUI ESTÁ A DAR WARNING, RESOLVER
+
+
+    // 3. RESOLUÇÃO DO WARNING (Truncation) TENTAR MESMO ARRANJAR OUTRA SOLUCAO TODO
+    // O GCC reclama que 'int' pode ser maior que 999. Nós sabemos que não é (por causa do if acima).
+    // Usamos PRAGMA para silenciar o aviso só aqui.
+    #pragma GCC diagnostic push // TODO IMPORTANTE!!!!! TESTAR NO SIGMA SE ISTO FUNCIONA
+    #pragma GCC diagnostic ignored "-Wformat-truncation"
+    
+    snprintf(new_event->eid, sizeof(new_event->eid), "%03d", next_id);
+    
+    #pragma GCC diagnostic pop
+    // FIM DA RESOLUÇÃO
+
 
     strncpy(new_event->title, title, TITLE_SIZE);
     new_event->title[TITLE_SIZE - 1] = '\0';

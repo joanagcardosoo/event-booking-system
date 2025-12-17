@@ -75,9 +75,145 @@ int read_exact(int fd, char *buffer, int size) {
     int total_read = 0;
     while (total_read < size) {
         ssize_t n = read(fd, buffer + total_read, size - total_read);
-        if (n <= 0) return n; // Erro ou EOF
+        if (n <= 0) {
+             if (n < 0 && errno == EINTR) continue;
+             return -1; // Erro ou EOF inesperado TODO VER ESTE ERRO
+        }
         total_read += n;
     }
     buffer[total_read] = '\0';
     return total_read;
 }
+
+// Retorna o buffer com os dados ou NULL em caso de erro.
+// O caller é responsável por fazer free() do retorno!
+char* tcp_read_payload_safe(int fd, int payload_size) {
+    
+    // 1. Validação de Segurança (Obrigatório!)
+    if (payload_size <= 0) return NULL;
+    
+    if (payload_size > MAX_PAYLOAD_SIZE) {
+        printf("[Security] Payload too big: %d bytes (Max: 10MB)\n", payload_size);
+        return NULL; // Rejeitamos
+    }
+
+    // 2. Alocar Memória
+    // +1 para garantir que temos sempre string terminada se for texto
+    char *buffer = malloc(payload_size + 1); 
+    if (!buffer) {
+        printf("[System] Malloc failed for payload\n");
+        return NULL;
+    }
+
+    // 3. Ler Exatamente N bytes (usando a tua função read_exact)
+    if (read_exact(fd, buffer, payload_size) != payload_size) {
+        printf("[TCP] Failed to read full payload\n");
+        free(buffer);
+        return NULL;
+    }
+
+    // 4. Segurança Final
+    buffer[payload_size] = '\0'; 
+    return buffer;
+}
+
+int tcp_send_file_safe(int socket_fd, char *filename) {
+    struct stat st;
+    
+    // 1. Verificar se ficheiro existe e tamanho
+    if (stat(filename, &st) < 0) {
+        perror("[File] Stat failed");
+        return -1; // Ficheiro não existe
+    }
+
+    if (st.st_size > MAX_PAYLOAD_SIZE) {
+        printf("[Security] File on disk is too big to send (%ld bytes)\n", st.st_size);
+        return -2; // Erro de tamanho
+    }
+
+    int file_fd = open(filename, O_RDONLY);
+    if (file_fd < 0) return -1;
+
+    // 2. Enviar Cabeçalho (Protocolo: "R... size data")
+    // Opcional: depende do teu enunciado se tens de mandar o tamanho antes
+    char header[64];
+    sprintf(header, "R_SHOW OK %ld\n", st.st_size);
+    send_tcp_response(socket_fd, header);
+
+    // 3. Enviar o Ficheiro
+    // Em Linux, sendfile() copia do disco direto para a rede (Zero Copy). É muito rápido.
+    // Se não quiseres usar sendfile, tens de fazer loop de read/write.
+    ssize_t sent_bytes = sendfile(socket_fd, file_fd, NULL, st.st_size);
+    
+    if (sent_bytes != st.st_size) {
+        perror("[TCP] Sendfile incomplete");
+    }
+
+    close(file_fd);
+    return 0;
+}
+
+
+
+// --- DISPATCHER TCP ---
+// No TCP, lemos primeiro o comando (3 letras) e depois passamos o controlo
+// para a função específica ler o resto do socket.
+int process_tcp_request(int client_fd) {
+    // 1. Buffer de segurança (10 bytes chega para ler "CRE", "HELP", "CREAA")
+    char command_buf[10]; 
+
+    // 2. Ler o primeiro token (até encontrar espaço, enter ou encher o buffer)
+    // " \n\r" garante compatibilidade com Linux e Windows/Telnet
+    int n = read_until(client_fd, command_buf, sizeof(command_buf), " \n\r");
+    
+    // 3. Verificação de Erros de Leitura
+    if (n <= 0) {
+        // n == 0: Cliente fechou conexão (EOF)
+        // n == -1: Erro no socket TODO LIDAR COM ERROS
+        // Em ambos os casos, retornamos -1 para a thread fechar o socket.
+        return -1; 
+    }
+
+    CommandCode cmd = get_tcp_command(command_buf);
+
+    switch (cmd) {
+        case CMD_CRE: return handle_cre(client_fd); 
+        case CMD_CLS: return handle_cls(client_fd);
+        case CMD_LST: return handle_lst(client_fd);
+        case CMD_SED: return handle_sed(client_fd);
+        case CMD_RID: return handle_rid(client_fd);
+        case CMD_CPS: return handle_cps(client_fd);
+        default:
+            send_tcp_response(client_fd, "ERR\n");
+            printf("[TCP] Unknown command: %s\n", command_buf);
+            return -1;
+    }
+}
+
+// --- MAPPER DE COMANDOS ---
+CommandCode get_tcp_command(const char *code_str) {
+    if (strcmp(code_str, "CRE") == 0) return CMD_CRE;
+    if (strcmp(code_str, "CLS") == 0) return CMD_CLS;
+    if (strcmp(code_str, "LST") == 0) return CMD_LST;
+    if (strcmp(code_str, "SED") == 0) return CMD_SED;
+    if (strcmp(code_str, "RID") == 0) return CMD_RID;
+    if (strcmp(code_str, "CPS") == 0) return CMD_CPS;
+    return CMD_UNKNOWN;
+}
+
+
+int handle_cre(int fd) { //TODO TIRAR DAQUI
+
+    printf("[TCP] CREATE recebido\n");
+
+    // resposta mínima só para testar
+    send_tcp_response(fd, "RCR OK\n");
+
+    return 0;
+}
+
+int handle_cls(int fd) { (void)fd; printf("TODO: Close\n"); return 0; }
+int handle_lst(int fd) { (void)fd; printf("TODO: List\n"); return 0; }
+int handle_sed(int fd) { (void)fd; printf("TODO: Show Data\n"); return 0; }
+int handle_rid(int fd) { (void)fd; printf("TODO: Reserve\n"); return 0; }
+int handle_cps(int fd) { (void)fd; printf("TODO: Change Pass\n"); return 0; }

@@ -1,9 +1,22 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <errno.h>
-
 #include "../../include/constants.h"
 #include "../../include/globals.h"
+#include "../../include/prototypes.h"
+
+void handle_load_arguments_error(ErrorCode code) { // TODO ESCREVER ALGO ENTRE [] PARA ESTES ERROS TAMBEM PARA CONSISTENCIA
+    switch (code) {
+        case ERR_ARGS_USAGE:
+            fprintf(stderr, "Error: Invalid usage. Correct usage: ./ES [-p ESport] [-v]\n");
+            break;            
+        case ERR_ARGS_INVALID_PORT:
+            fprintf(stderr, "Error: Invalid port number. Port must be a positive integer between 1 and 65535.\n");
+            break;
+        case ERR_ARGS_UNEXPECTED:
+            fprintf(stderr, "Error: Unexpected arguments found.\n");
+            break;
+        default:
+            fprintf(stderr, "Error: Unknown argument error (%d).\n", code);
+    }
+}
 
 void handle_load_state_error(ErrorCode code) {
     switch (code) {
@@ -18,6 +31,31 @@ void handle_load_state_error(ErrorCode code) {
             break;
         default:
             fprintf(stderr, "[Storage] Unknown error occurred while loading state (%d).\n", code);
+    }
+}
+
+void handle_setup_server_error(ErrorCode code) {
+    switch (code) {
+        case ERR_SOCKET_CREATE:
+            perror("[Fatal] Setup: Failed to create socket");
+            break;
+        case ERR_SOCKET_OPT:
+            perror("[Fatal] Setup: Failed to set socket options (SO_REUSEADDR)");
+            break;
+        case ERR_SOCKET_BIND:
+            fprintf(stderr, "[Fatal] Setup: Bind failed. The port is likely in use or requires root privileges (ports < 1024).\n");
+            break;
+        case ERR_SOCKET_LISTEN:
+            perror("[Fatal] Setup: Failed to listen on TCP socket");
+            break;
+        case ERR_THREAD_CREATE:
+            perror("[Fatal] Setup: Failed to initialize thread pool");
+            break;
+        case ERR_MALLOC_FAIL:
+            fprintf(stderr, "[Fatal] Setup: Memory allocation failed during server setup\n");
+            break;
+        default:
+            fprintf(stderr, "[Fatal] Setup: Unknown error occurred during startup (%d).\n", code);
     }
 }
 

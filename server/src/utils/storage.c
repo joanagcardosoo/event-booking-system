@@ -199,8 +199,8 @@ int load_state() {
     }
 
     if (settings.verbose_mode)
-        printf("[Storage] State loaded. Users: %d, Events: %d\n", server_state.num_users, server_state.num_events);
-    
+        printf("[Storage] Loaded %d users and %d events from storage file.\n", server_state.num_users, server_state.num_events);
+
     fclose(fp);
 
     return 0;
