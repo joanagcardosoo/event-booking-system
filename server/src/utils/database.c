@@ -21,8 +21,8 @@ User* db_create_user(char *uid, char *pass) {
     User *new_user = malloc(sizeof(User));
     if (!new_user) return NULL;
 
-    strncpy(new_user->uid, uid, UID_SIZE);
-    strncpy(new_user->password, pass, PASS_SIZE);
+    strncpy(new_user->uid, uid, UID_LENGTH + 1);
+    strncpy(new_user->password, pass, PASS_LENGTH + 1);
     new_user->logged_in = 0;
     new_user->next = NULL;
 
@@ -117,8 +117,8 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, int
 
     new_event->duration = duration;
     
-    strncpy(new_event->owner_uid, owner_uid, UID_SIZE);
-    new_event->owner_uid[UID_SIZE - 1] = '\0';
+    strncpy(new_event->owner_uid, owner_uid, UID_LENGTH + 1);
+    new_event->owner_uid[UID_LENGTH] = '\0';
     
     new_event->max_seats = max_seats;
     new_event->reserved_seats = 0;
@@ -160,7 +160,7 @@ int db_add_reservation(Event *event, char *uid) {
     Reservation *new_res = malloc(sizeof(Reservation));
     if (!new_res) return -1;
 
-    strncpy(new_res->uid, uid, UID_SIZE);
+    strncpy(new_res->uid, uid, UID_LENGTH + 1);
     new_res->next = NULL;
 
     // Adicionar à lista de reservas do evento

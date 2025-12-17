@@ -20,11 +20,14 @@
 
 #include "../../common/common.h"
 
+// --- LIMITES PARSER
+#define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
+
 
 // --- LIMITES DO PROTOCOLO (Tamanhos de Strings apenas) ---
-#define UID_SIZE 6 // 5 digitos + \0
-#define PASS_SIZE 9 // 8 caracteres + \0
-#define EID_SIZE 4 // 3 digitos + \0
+#define UID_LENGTH 6 
+#define PASS_LENGTH 8 
+#define EID_LENGTH 3
 
 // Constantes para os Eventos (Resolvendo o teu TODO)
 #define TITLE_SIZE 25      // Protocolo costuma definir limites
@@ -45,8 +48,8 @@
 // 1. Utilizador (Nó da Lista)
 
 typedef struct User {
-    char uid[UID_SIZE];
-    char password[PASS_SIZE];
+    char uid[UID_LENGTH + 1];
+    char password[PASS_LENGTH + 1];
     int logged_in;
     struct User *next; // Ponteiro para o próximo user
 } User;
@@ -54,7 +57,7 @@ typedef struct User {
 // 2. Reserva (Nó da Lista dentro do Evento)
 
 typedef struct Reservation {
-    char uid[UID_SIZE];
+    char uid[UID_LENGTH + 1];
     struct Reservation *next; // Ponteiro para a próxima reserva
 } Reservation;
 
@@ -62,13 +65,13 @@ typedef struct Reservation {
 // 3. Evento (Nó da Lista)
 
 typedef struct Event {
-    char eid[EID_SIZE];
+    char eid[EID_LENGTH + 1];
     char title[TITLE_SIZE];
     char description_filename[FILENAME_SIZE];
     char date[DATE_SIZE]; // METER TUDO COMO CONSTANTES TODO
     char time[TIME_SIZE];
     int duration;
-    char owner_uid[UID_SIZE];
+    char owner_uid[UID_LENGTH + 1];
     int max_seats;
     int reserved_seats;
     // Lista de Reservas (Sem limites!)

@@ -54,10 +54,6 @@ void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t 
         return;
     }
 
-
-
-
-
     CommandCode cmd = get_udp_command(code);
 
     switch (cmd) {
@@ -81,25 +77,13 @@ CommandCode get_udp_command(const char *code_str) {
     if (strcmp(code_str, "UNR") == 0) return CMD_UNR;
     if (strcmp(code_str, "LME") == 0) return CMD_LME;
     if (strcmp(code_str, "LMR") == 0) return CMD_LMR;
-    return CMD_UNKNOWN;
+    return CMD_UNKNOWN; // por isto a send_udp_response de erro?? TODO VER ISTO
 }
 
 
 // --- STUBS (Funções vazias para compilar) --- //TODO TIRAR DAQUI
 // Quando implementares a lógica real, apagas isto daqui e escreves a sério.
 
-void handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer){
-    (void)buffer;
-
-    printf("Sending RLI OK to client\n");
-
-    send_udp_response(
-        udp_fd,
-        addr,
-        len,
-        "RLI OK\n"
-    );
-}
 
 void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     (void)fd; (void)addr; (void)len; (void)buffer;

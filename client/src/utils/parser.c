@@ -5,7 +5,7 @@
 int parse_login(const char *input, char *uid_out, char *pass_out) {
 
     char temp_uid[MAX_INPUT_SSCANF];
-    char temp_pass[MAX_INPUT_SSCANF]; // DIZER QUE 256 É UM NUMERO HIPOTETICO SUFICIENTE
+    char temp_pass[MAX_INPUT_SSCANF]; // 255 é NUMERO HIPOTETICO SUFICIENTE
     char dummy[2]; // Para apanhar lixo extra
 
     int items_parsed = sscanf(input, "%*s %255s %255s %1s", temp_uid, temp_pass, dummy);

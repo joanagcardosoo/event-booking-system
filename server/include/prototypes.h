@@ -24,7 +24,6 @@ void run_server_loop();
 // --- HANDLERS (Operações) ---
 // Adiciona isto para o compilador não reclamar
 int read_until(int fd, char *buffer, int size, char *delimiters);
-void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 void handle_unr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 void handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
@@ -48,6 +47,11 @@ CommandCode get_tcp_command(const char *code_str);
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
 void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
 CommandCode get_udp_command(const char *code_str);
+
+// --- login.c ---
+void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+int parse_lin(const char *input, char *uid_out, char *pass_out);
 
 
 // --- thread_pool.c ---
