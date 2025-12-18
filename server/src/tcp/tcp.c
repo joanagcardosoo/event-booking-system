@@ -30,8 +30,7 @@ int send_tcp_response(int client_fd, const char *message) {
         ptr += bytes_written;
     }
     
-    // Opcional: Se quiseres debug
-    // if (settings.verbose_mode) printf("[TCP Sent] %s", message);
+    if (settings.verbose_mode) printf("[TCP Sent] %s", message);
     
     return 0;
 }
@@ -276,8 +275,6 @@ CommandCode get_tcp_command(const char *code_str) {
     return CMD_UNKNOWN;
 }
 
-int handle_cls(int fd) { (void)fd; printf("TODO: Close\n"); return 0; }
 int handle_lst(int fd) { (void)fd; printf("TODO: List\n"); return 0; }
 int handle_sed(int fd) { (void)fd; printf("TODO: Show Data\n"); return 0; }
 int handle_rid(int fd) { (void)fd; printf("TODO: Reserve\n"); return 0; }
-int handle_cps(int fd) { (void)fd; printf("TODO: Change Pass\n"); return 0; }

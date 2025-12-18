@@ -103,6 +103,12 @@ void handle_tcp_error(ErrorCode error_code) {
     if (error_code >= ERR_INVALID_DATE_FORMAT && error_code <= ERR_DATE_IN_PAST) {
         handle_time_error(error_code);
     }
+    else if (error_code == ERR_CHG_USER_NOT_FOUND ||
+             error_code == ERR_CHG_NOT_LOGGED ||
+             error_code == ERR_CHG_WRONG_PASS) {
+
+        handle_cps_error(error_code);
+    }
     // B. Verificar se são erros de Lógica/DB (Range 10-29 + Erros de ficheiro não fatais)
     // Aqui agrupamos os erros que o handle_create_error sabe tratar
     else if (error_code == ERR_PROTO_FORMAT || 
@@ -112,7 +118,7 @@ void handle_tcp_error(ErrorCode error_code) {
              error_code == ERR_FILE_RENAME ||
              error_code == ERR_FILE_WRITE) {
         
-        handle_create_error(error_code);
+        handle_create_error(error_code); // MUDAR NOME PRA SIGLA DO CREATE TODO
     }
     // C. Erros de Sistema Críticos (Geralmente negativos ou Socket/Malloc)
     else {
@@ -167,6 +173,52 @@ void handle_time_error(ErrorCode error_code) {
             break;
         default:
             printf("Error: Unknown time validation error occurred (%d).\n", error_code);
+            break;
+    }
+}
+
+void handle_cps_error(ErrorCode error_code) {
+    switch (error_code) {
+        case ERR_CHG_USER_NOT_FOUND:
+            printf("[ChangePass] Failed: User not found (sent NID).\n");
+            break;
+        case ERR_CHG_NOT_LOGGED:
+            printf("[ChangePass] Failed: User not logged in (sent NLG).\n");
+            break;
+        case ERR_CHG_WRONG_PASS:
+            printf("[ChangePass] Failed: Wrong password (sent NOK).\n");
+            break;
+        default:
+            printf("[ChangePass] Unknown error occurred (%d).\n", error_code);
+            break;
+    }
+}
+
+void handle_close_error(ErrorCode error_code) {
+    switch (error_code) {
+        case ERR_CLS_EVENT_NOT_FOUND:
+            printf("[Close] Failed: Event not found (sent NOE).\n");
+            break;
+        case ERR_CLS_NOT_OWNER:
+            printf("[Close] Failed: User is not the event owner (sent EOW).\n");
+            break;
+        case ERR_CLS_SOLD_OUT:
+            printf("[Close] Failed: Event is already sold out (sent SLD).\n");
+            break;
+        case ERR_CLS_ALREADY_CLOSED:
+            printf("[Close] Failed: Event is already closed (sent CLO).\n");
+            break;
+        case ERR_CLS_DATE_PAST:
+            printf("[Close] Failed: Event date is in the past (sent PST).\n");
+            break;
+        case ERR_CLS_USER_ERR:
+            printf("[Close] Failed: User error (sent NOK).\n");
+            break;
+        case ERR_CLS_NOT_LOGGED:
+            printf("[Close] Failed: User not logged in (sent NLG).\n");
+            break;
+        default:
+            printf("[Close] Unknown error occurred (%d).\n", error_code);
             break;
     }
 }

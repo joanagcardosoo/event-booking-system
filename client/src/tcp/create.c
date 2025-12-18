@@ -35,7 +35,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     fseek(file, 0, SEEK_SET);
 
     // Validações de tamanho (PDF limite: 10MB) TODO verificar se quero mb ou mib
-    if (fsize > 10 * 1024 * 1024) { 
+    if (fsize > 10 * 1024 * 1024) { // METER CONSTANTE DE 10 MB TODO E VER SE É 10MB OU 10 MiB
         fclose(file);
         return ERR_FILE_TOO_BIG; 
     }

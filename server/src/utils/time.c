@@ -34,6 +34,7 @@ int get_days_in_month(int month, int year) {
  */
 int validate_datetime(const char *date_str, const char *time_str, int check_future) {
     int dd, mm, yyyy, hh, min;
+    int status;
 
     // Verify date format "dd-mm-yyyy"
     if (strlen(date_str) != 10 || date_str[2] != '-' || date_str[5] != '-')
@@ -61,19 +62,27 @@ int validate_datetime(const char *date_str, const char *time_str, int check_futu
 
     // Check if the date is in the future
     if (check_future) {
-        time_t now = time(NULL);
-        struct tm event_tm = {0};
-        event_tm.tm_year = yyyy - 1900; // tm_year is years since 1900
-        event_tm.tm_mon = mm - 1;   // tm_mon is 0-11
-        event_tm.tm_mday = dd;
-        event_tm.tm_hour = hh;
-        event_tm.tm_min = min;
-        event_tm.tm_isdst = -1; // The system decides if summer time is in effect TODO PERGUNTAR AO BRAQNUINHO SE É OK
-
-        time_t event_time = mktime(&event_tm);
-        if (event_time != -1 && difftime(event_time, now) < 0) 
-            return ERR_DATE_IN_PAST;
+        status = check_date_is_future(dd, mm, yyyy, hh, min);
+        if (status) return status;
     }
 
     return 0; // Data válida!
+}
+
+// TODO METER ISTO  tudo NO CLIENT E METER NO COMMON.C
+int check_date_is_future(int dd, int mm, int yyyy, int hh, int min) {
+    time_t now = time(NULL);
+    struct tm event_tm = {0};
+    event_tm.tm_year = yyyy - 1900; // tm_year is years since 1900
+    event_tm.tm_mon = mm - 1;   // tm_mon is 0-11
+    event_tm.tm_mday = dd;
+    event_tm.tm_hour = hh;
+    event_tm.tm_min = min;
+    event_tm.tm_isdst = -1; // The system decides if summer time is in effect TODO PERGUNTAR AO BRAQNUINHO SE É OK
+
+    time_t event_time = mktime(&event_tm);
+    if (event_time != -1 && difftime(event_time, now) < 0) 
+        return ERR_DATE_IN_PAST;
+
+    return 0;
 }

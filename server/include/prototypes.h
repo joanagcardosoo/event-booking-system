@@ -41,6 +41,16 @@ CommandCode get_tcp_command(const char *code_str);
 
 int handle_cre(int fd);
 
+// -- changePass.c ---
+int read_validate_cps(int fd, ChangePassArgs *args);
+int perform_cps_logic(int fd, ChangePassArgs *args);
+int handle_cps(int fd);
+
+// --- close.c ---
+int read_validate_cls(int fd, CloseArgs *args);
+int perform_cls_logic(int fd, CloseArgs *args);
+int handle_cls(int fd);
+
 // --- udp.c ---
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
 int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
@@ -101,12 +111,15 @@ void handle_load_arguments_error(ErrorCode code);
 void handle_setup_server_error(ErrorCode code);
 void handle_udp_error(ErrorCode code);
 void handle_tcp_error(ErrorCode code);
-void handle_create_error(ErrorCode code);
+void handle_create_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA DO CREATE TIPO NO CPS PRO CHANGE PASSWORD
 void handle_time_error(ErrorCode code);
+void handle_cps_error(ErrorCode code); 
+void handle_close_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA DO CLOSE TIPO NO CPS PRO CHANGE PASSWORD
 
 // Datetime utils
 int is_leap_year(int year);
 int get_days_in_month(int month, int year);
 int validate_datetime(const char *date_str, const char *time_str, int check_future);
+int check_date_is_future(int day, int month, int year, int hour, int minute);
 
 #endif // __PROTOTYPES_H__

@@ -127,6 +127,18 @@ typedef struct {
     int max_fd; // Necessário para o select
 } ServerSettings;
 
+typedef struct { // TODO TALVEZ ISTO POSSO METER SÓ NO CHANGEPASS.C ou no PROTOTYPES.C
+    char uid[UID_LENGTH + 1];
+    char old_pass[PASS_LENGTH + 1];
+    char new_pass[PASS_LENGTH + 1];
+} ChangePassArgs;
+
+typedef struct { // TODO TALVEZ ISTO POSSO METER SÓ NO CLOSE.C ou no PROTOTYPES.C
+    char uid[UID_LENGTH + 1];
+    char pass[PASS_LENGTH + 1];
+    char eid[EID_LENGTH + 1];
+} CloseArgs;
+
 typedef enum {
     CMD_UNKNOWN,
 
@@ -215,7 +227,19 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     ERR_INVALID_YEAR,         // Ano inválido (ex: passado ou muito longe)
     ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
     ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
-    ERR_DATE_IN_PAST
+    ERR_DATE_IN_PAST,
+
+    ERR_CHG_USER_NOT_FOUND, // Para retornar NID
+    ERR_CHG_NOT_LOGGED,     // Para retornar NLG
+    ERR_CHG_WRONG_PASS,     // Para retornar NOK
+
+    ERR_CLS_EVENT_NOT_FOUND,  // NOE
+    ERR_CLS_NOT_OWNER,       // EOW
+    ERR_CLS_SOLD_OUT,        // SLD
+    ERR_CLS_ALREADY_CLOSED,  // CLO
+    ERR_CLS_DATE_PAST,       // PST
+    ERR_CLS_USER_ERR,        // NOK (User não existe ou pass errada)
+    ERR_CLS_NOT_LOGGED,      // NLG
 
 } ErrorCode; // TODO MUDAR NOME PRA SERVER ERROR CODE E CLIENT ERROR CODE ?
 

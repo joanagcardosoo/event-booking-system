@@ -11,6 +11,10 @@ int main(int argc, char *argv[]) { // TODO FAZER COM Q ELE DEVOLVA ERR SE A REQU
 
     int status = NO_ERR;
 
+    // TODO  DAR HANDLE AO VERBOSE INTEIRO If the –v option is set when invoking the program, it operates in verbose mode, meaning
+    //that the ES outputs to the screen a short description of the received requests (UID, type
+    //of request) and the IP and port originating those requests.
+
     // Inicializar Sinais e Estado  // TODO NS SE QUERO METER SIGNALS DPS DO LOAD ARGUMENTS
     signal(SIGINT, handle_sig);
     signal(SIGPIPE, SIG_IGN); // IMPORTANTE: Ignorar SIGPIPE para não crashar se um cliente cair

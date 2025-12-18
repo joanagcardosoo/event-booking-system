@@ -117,6 +117,8 @@ int load_state() {
 
     FILE *fp = fopen("server_state.dat", "rb");
 
+
+    // TODO NESTE CASO LIMPAR O EVENT_FILES
     if (!fp) return ERR_FILE_OPEN; // Isto não é necessariamente um erro, porém pode ser tratado no errors.c TODO MUDAR ISTO SE QUISER
 
     // 1. Ler Contadores

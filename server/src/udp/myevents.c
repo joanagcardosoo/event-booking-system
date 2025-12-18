@@ -69,10 +69,12 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
 }
 
 int compute_event_state(Event *event) {
+    int dd, mm, yyyy, hh, min;
+    sscanf(event->date, "%d-%d-%d", &dd, &mm, &yyyy);
+    sscanf(event->time, "%d:%d", &hh, &min);
 
-
-    if (validate_datetime(event->date, event->time, 0) == ERR_DATE_IN_PAST)
-        return EVENT_STATE_PAST; // Evento no passado
+    if (check_date_is_future(dd, mm, yyyy, hh, min) == ERR_DATE_IN_PAST)
+        return EVENT_STATE_PAST;
 
     // Evento no futuro
     if (event->reserved_seats >= event->max_seats)
@@ -80,7 +82,7 @@ int compute_event_state(Event *event) {
 
     // closed pelo owner
     if (event->closed)
-        return EVENT_STATE_CLOSED;
+        return EVENT_STATE_CLOSED; // TODO VER SE E ESTA A ORDEM QUE EU QUERO RETORNAR DOS RETURNS
 
     return EVENT_STATE_UPCOMING; // FUTURO E A ACEITAR RESERVAS
 }
