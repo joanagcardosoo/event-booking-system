@@ -149,14 +149,19 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
 // ==========================================
 
 // Verifica se um user já tem reserva num evento específico
-int db_user_has_reservation(Event *event, char *uid) {
+// Conta quantas reservas um user tem num evento
+int db_count_user_reservations(Event *event, const char *uid) {
+    int count = 0;
     Reservation *curr = event->reservations_head;
+
     while (curr != NULL) {
-        if (strcmp(curr->uid, uid) == 0) return 1; // True
+        if (strcmp(curr->uid, uid) == 0)
+            count++;
         curr = curr->next;
     }
-    return 0; // False
+    return count;
 }
+
 
 // Adiciona uma reserva a um evento
 int db_add_reservation(Event *event, char *uid) {

@@ -45,6 +45,7 @@ typedef struct User {
 
 typedef struct Reservation {
     char uid[UID_LENGTH + 1];
+    
     struct Reservation *next; // Ponteiro para a próxima reserva
 } Reservation;
 

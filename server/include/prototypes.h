@@ -76,7 +76,7 @@ int compute_event_state(Event *event);
 
 // --- myreservations.c ---
 int handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-void myreservations(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+int myreservations(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
 
 // parser
 int parse_uid_pass(const char *input, char *uid_out, char *pass_out);
@@ -99,7 +99,7 @@ int db_delete_user(char *uid);
 Event* db_find_event(char *eid);
 Event* db_create_event(char *title, char *desc_file, char *date, char *time, char *owner_uid, int max_seats);
 // Reservations
-int db_user_has_reservation(Event *event, char *uid);
+int db_count_user_reservations(Event *event, const char *uid);
 int db_add_reservation(Event *event, char *uid);
 
 // Signals
