@@ -69,9 +69,9 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
             int new_fd = accept(settings.tcp_socket, (struct sockaddr *)&client_addr, &addr_len);
             
             if (new_fd >= 0) {
-                if (settings.verbose_mode) printf("[Main] Accepted TCP Client: %d\n", new_fd);
-                printf("[Main] Accepted TCP Client: %d\n", new_fd);
-                
+                if (settings.verbose_mode) 
+                    printf("[Main] Accepted TCP Client: %d\n", new_fd);
+
                 if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) {
                     close(new_fd); 
                     if (settings.verbose_mode) 

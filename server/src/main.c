@@ -7,7 +7,7 @@ ServerState server_state = {0};     // Base de Dados (Listas)
 pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Trinco da BD
 volatile sig_atomic_t stop_server = 0;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { // TODO FAZER COM Q ELE DEVOLVA ERR SE A REQUEST FOR ERRADA
 
     int status = NO_ERR;
 

@@ -2,7 +2,7 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-int handle_cre(int fd) {
+int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em si
     char uid[UID_LENGTH + 1];
     char pass[PASS_LENGTH + 1];
     char name[EVENT_NAME_LENGTH + 1];
@@ -34,41 +34,36 @@ int handle_cre(int fd) {
     // ==========================================
     
     // REGRA 1: UID deve ter exatamente 6 dígitos numéricos
-    // strspn retorna quantos chars do inicio coincidem com a lista dada.
-    if (strlen(uid) != UID_LENGTH || strspn(uid, "0123456789") != UID_LENGTH) {
-        if (settings.verbose_mode) printf("[Valid] Invalid UID format: %s\n", uid);
-        send_tcp_response(fd, "ERR\n"); // Erro genérico de protocolo
-        return ERR_PROTO_FORMAT; // Fecha a conexão
-    }
-
-    // REGRA 2: Password deve ter exatamente 8 caracteres alfanuméricos
-    // (O enunciado diz "8 alphanumeric characters")
-    // Podes criar uma string com todos os alfanuméricos ou usar um loop com isalnum
-    int valid_pass = 1;
-    if (strlen(pass) != PASS_LENGTH) valid_pass = 0;
-    else {
-        for (int i = 0; i < PASS_LENGTH; i++) {
-            if (!isalnum(pass[i])) { // Requer <ctype.h>
-                valid_pass = 0;
-                break;
-            }
-        }
-    }
-    
-    if (!valid_pass) {
-        if (settings.verbose_mode) printf("[Valid] Invalid Password format\n");
+    if (strlen(uid) != UID_LENGTH || strspn(uid, NUMERIC) != UID_LENGTH) {
+        if (settings.verbose_mode) printf("[Validation] Invalid UID format: %s\n", uid);
         send_tcp_response(fd, "ERR\n");
-        return ERR_PROTO_FORMAT; // Fecha a conexão
-    }
-
-    if (max_seats <= 0 || file_len < 0) {
-        send_tcp_response(fd, "RCE NOK\n");
         return ERR_PROTO_FORMAT;
     }
 
+    // REGRA 2: Password deve ter exatamente 8 caracteres alfanuméricos
+    if (strlen(pass) != PASS_LENGTH || strspn(pass, ALPHANUMERIC) != PASS_LENGTH) {
+        if (settings.verbose_mode) printf("[Validation] Invalid Password format\n");
+        send_tcp_response(fd, "ERR\n");
+        return ERR_PROTO_FORMAT;
+    }
+
+if (max_seats <= 0 || file_len < 0) {
+        if (settings.verbose_mode) 
+            printf("[Validation] Invalid numeric values (Seats: %d, Size: %d)\n", max_seats, file_len);
+        send_tcp_response(fd, "ERR\n"); 
+        return ERR_PROTO_FORMAT;
+    }
     status = validate_datetime(date, time, 1);
     if (status) {
-        send_tcp_response(fd, "RCE NOK\n");
+        if (status == ERR_DATE_IN_PAST) {
+            if (settings.verbose_mode) 
+                printf("[Validation] Event date/time is in the past: %s %s\n", date, time);
+            send_tcp_response(fd, "RCE NOK\n");
+        } else {
+            if (settings.verbose_mode) 
+                printf("[Validation] Invalid date/time format: %s %s\n", date, time);
+            send_tcp_response(fd, "RCE ERR\n");
+        }
         return status;
     }
 

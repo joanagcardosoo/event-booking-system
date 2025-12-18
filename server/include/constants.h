@@ -16,7 +16,8 @@
 #include <sys/select.h>
 #include <pthread.h>
 #include <fcntl.h>
-#include <sys/sendfile.h> 
+#include <sys/sendfile.h>
+#include <ctype.h> 
 
 #include "../../common/common.h"
 
