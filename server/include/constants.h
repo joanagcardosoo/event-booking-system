@@ -62,6 +62,7 @@ typedef struct Event {
     
     int max_seats;                            // Lotação total
     int reserved_seats;                       // Quantos já reservaram (cache para rapidez)
+    int closed;                               // 0 = aberto, 1 = fechado pelo dono
     
     // Lista de Reservas (Quem vai ao evento)
     Reservation *reservations_head;

@@ -22,10 +22,8 @@ void clean_server_state();
 void run_server_loop();
 
 // --- HANDLERS (Operações) ---
-// Adiciona isto para o compilador não reclamar
+
 int read_until(int fd, char *buffer, int size, char *delimiters);
-int handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-int handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 
 int handle_cls(int fd);
 int handle_lst(int fd);
@@ -60,6 +58,15 @@ void logout(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char
 // --- unregister.c ---
 int handle_unr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 void unregister(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+
+// --- myevents.c ---
+int handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+int compute_event_state(Event *event);
+
+// --- myreservations.c ---
+int handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void myreservations(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
 
 // parser
 int parse_uid_pass(const char *input, char *uid_out, char *pass_out);

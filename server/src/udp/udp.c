@@ -85,18 +85,3 @@ CommandCode get_udp_command(const char *code_str) {
 }
 
 
-// --- STUBS (Funções vazias para compilar) --- //TODO TIRAR DAQUI
-// Quando implementares a lógica real, apagas isto daqui e escreves a sério.
-
-int handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
-    (void)fd; (void)addr; (void)len; (void)buffer;
-    printf("TODO: Implementar List My Events\n");
-    return 0;
-}
-int handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
-    (void)fd; (void)addr; (void)len; (void)buffer;
-    printf("TODO: Implementar List My Reservations\n");
-    return 0;
-}
-
-
