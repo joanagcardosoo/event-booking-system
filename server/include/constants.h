@@ -62,7 +62,7 @@ typedef struct Event {
     
     int max_seats;                            // Lotação total
     int reserved_seats;                       // Quantos já reservaram (cache para rapidez)
-    int closed;                               // 0 = aberto, 1 = fechado pelo dono
+    int closed;
     
     // Lista de Reservas (Quem vai ao evento)
     Reservation *reservations_head;
@@ -70,6 +70,13 @@ typedef struct Event {
     // Próximo Evento na lista global
     struct Event *next;
 } Event;
+
+typedef enum {
+    EVENT_STATE_PAST = 0,
+    EVENT_STATE_UPCOMING = 1,
+    EVENT_STATE_FULL = 2,
+    EVENT_STATE_CLOSED = 3
+} EventState;
 
 // 4. Estado Global
 typedef struct {

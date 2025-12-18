@@ -47,7 +47,7 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return ERR_PROTO_FORMAT;
     }
 
-if (max_seats <= 0 || file_len < 0) {
+    if (max_seats <= 0 || file_len < 0) {
         if (settings.verbose_mode) 
             printf("[Validation] Invalid numeric values (Seats: %d, Size: %d)\n", max_seats, file_len);
         send_tcp_response(fd, "ERR\n"); 

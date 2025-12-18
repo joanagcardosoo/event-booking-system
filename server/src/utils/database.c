@@ -72,23 +72,6 @@ Event* db_find_event(char *eid) {
     return NULL;
 }
 
-Event* db_list_user_events(const char *uid, int *count) {
-    Event *curr = server_state.events_head;
-    Event *first = NULL;
-
-    *count = 0;
-
-    while (curr != NULL) {
-        if (strcmp(curr->owner_uid, uid) == 0) {
-            if (*count == 0)
-                first = curr;   // guarda o primeiro
-            (*count)++;
-        }
-        curr = curr->next;
-    }
-
-    return first;
-}
 
 
 // Cria um novo evento e adiciona ao fim da lista
@@ -142,7 +125,7 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
     // Inteiros
     new_event->max_seats = max_seats;
     new_event->reserved_seats = 0;
-    new_event->closed = 0;
+    new_event->closed = FALSE;
     
     // Inicializar Ponteiros
     new_event->reservations_head = NULL;

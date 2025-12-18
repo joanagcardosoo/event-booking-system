@@ -14,7 +14,7 @@ int parse_uid_pass(const char *input, char *uid_out, char *pass_out) {
     int items_parsed = sscanf(input, "%*s %255s %255s %1s", temp_uid, temp_pass, dummy);
 
     if (items_parsed < 2) return -1; // return ERR_TOO_FEW_ARGS; TODO
-    if (items_parsed > 2) return -1; // return ERR_TOO_MANY_ARGS; TODO
+    if (items_parsed > 2) return -1; // return ERR_TOO_MANY_ARGS; TODO fazer erros
 
 
     // Validação UID: Tem de ter tamanho 6 e ser numérico

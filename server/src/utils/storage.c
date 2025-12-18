@@ -147,8 +147,9 @@ int load_state() {
         
         // Limpar ponteiros
         new_user->next = NULL;       // O que veio do disco é lixo
-        new_user->logged_in = 0;     // Ninguém entra logado TODO VERIFICAR ISTO
-        
+        //new_user->logged_in = 0;     // Ninguém entra logado TODO VERIFICAR ISTO
+        // TODO VER SE EU QUERO ISTO, ISTO CAUSA ESTE PROBLEMA:
+        /*eu estou com um problema, quando tenho o cliente aberto e dou login, depois o server aceita o login e dps o server morre com control c, e dps qd volto a ligar o server (sem fechar o cliente) e dou logout no cliente, o server diz que ele n está logged in, sendo que no meu save state eu supostamente guardo a struct user que tem a flag a dizer q ele está logged in, porque que a flag muda qd reinicio o server*/
         add_user_to_list(new_user);
     }
 

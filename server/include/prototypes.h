@@ -105,6 +105,8 @@ void handle_create_error(ErrorCode code);
 void handle_time_error(ErrorCode code);
 
 // Datetime utils
-int validate_datetime(const char *date_str, const char *time_str, int check_past);
+int is_leap_year(int year);
+int get_days_in_month(int month, int year);
+int validate_datetime(const char *date_str, const char *time_str, int check_future);
 
 #endif // __PROTOTYPES_H__

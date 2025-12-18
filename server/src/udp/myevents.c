@@ -12,8 +12,7 @@ int handle_lme(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
         return -1; //return ERR_PROTO_FORMAT; TODO
     }
 
-    myevents(udp_fd, addr, len, uid, password);  
-    return myevents(udp_fd, addr, len, uid, password);;
+    return myevents(udp_fd, addr, len, uid, password);
 }
 
 int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
@@ -25,7 +24,7 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
     if (user == NULL) {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RME UNR\n");
-        return -1; //return ERR_DB_USER_NOT_FOUND; TODO
+        return -1; //return ERR_DB_USER_NOT_FOUND; TODO verificar com o branquinho se posso enviar cenas destas q n sao pedidas no enunciado. e caso positivo fazer isto para todas as outras funcoes
     }
 
     if (strcmp(user->password, password) != 0) {
@@ -42,7 +41,7 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
 
     int event_count = 0;
 
-    char response[NET_BUFFER_SIZE];
+    char response[NET_BUFFER_SIZE]; // NAO SEI SE ISTO CHEGA DE BYTES, TODO VER
     strcpy(response, "RME OK");
 
     Event *curr = server_state.events_head;
@@ -51,9 +50,9 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
             event_count++;
             int state = compute_event_state(curr);
 
-            char tmp[32];
+            char tmp[7]; // " EID STATE", ex: " 001 2" TODO VER SE TENHO A CERTEZA Q 7 CHEGA
             snprintf(tmp, sizeof(tmp), " %s %d", curr->eid, state);
-            strcat(response, tmp); // aqui n tenho controlo de tamnho, mas espero que n haja overflow
+            strcat(response, tmp); // aqui n tenho controlo de tamnho, mas espero que n haja overflow TODO
         }
         curr = curr->next;
     }
@@ -71,30 +70,17 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
 
 int compute_event_state(Event *event) {
 
-    // 3 - CLOSED pelo owner
-    if (event->closed)
-        return 3;
 
-    // Obter data atual (sem horas)
-    time_t now = time(NULL);
-    struct tm tm_now = *localtime(&now);
-    tm_now.tm_hour = 0;
-    tm_now.tm_min = 0;
-    tm_now.tm_sec = 0;
-    time_t today = mktime(&tm_now);
-
-    // Converter data do evento
-    struct tm tm_event = {0};
-    strptime(event->date, "%d-%m-%Y", &tm_event);
-    time_t event_day = mktime(&tm_event);
-
-    // 0 - PASSADO
-    if (difftime(event_day, today) < 0)
-        return 0;
+    if (validate_datetime(event->date, event->time, 0) == ERR_DATE_IN_PAST)
+        return EVENT_STATE_PAST; // Evento no passado
 
     // Evento no futuro
     if (event->reserved_seats >= event->max_seats)
-        return 2; // FUTURO MAS LOTADO
+        return EVENT_STATE_FULL; // FUTURO MAS LOTADO
 
-    return 1; // FUTURO E A ACEITAR RESERVAS
+    // closed pelo owner
+    if (event->closed)
+        return EVENT_STATE_CLOSED;
+
+    return EVENT_STATE_UPCOMING; // FUTURO E A ACEITAR RESERVAS
 }
