@@ -153,6 +153,58 @@ int tcp_send_file_safe(int socket_fd, char *filename) {
     return 0;
 }
 
+// --- NOVA FUNÇÃO AUXILIAR: LER SOCKET E GRAVAR NO DISCO ---
+// Retorna 0 em sucesso, -1 em erro // TODO VERIFICAR ISTO Q FOI O CHAT Q FEZ
+int receive_and_save_file(int socket_fd, char *filename, int file_size) {
+    
+    // 1. Validação de Segurança
+    if (file_size > MAX_PAYLOAD_SIZE) { // 10MB [cite: 260]
+        printf("[Security] File too big: %d bytes\n", file_size);
+        return -1;
+    }
+
+    // 2. Abrir ficheiro para escrita binária ("wb")
+    // O enunciado diz para guardar com o nome "Fname" 
+    FILE *fp = fopen(filename, "wb");
+    if (!fp) {
+        perror("[File] Cannot open file to save upload");
+        return -1;
+    }
+
+    // 3. Ler do Socket e Escrever no Ficheiro em blocos
+    char buffer[4096]; // Buffer temporário de 4KB
+    int remaining = file_size;
+    
+    while (remaining > 0) {
+        // Ler no máximo o tamanho do buffer ou o que falta
+        int to_read = (remaining < (int)sizeof(buffer)) ? remaining : (int)sizeof(buffer);
+        
+        ssize_t n = read(socket_fd, buffer, to_read);
+        if (n <= 0) {
+            if (n < 0 && errno == EINTR) continue;
+            fclose(fp);
+            unlink(filename); // Apagar ficheiro incompleto
+            return -1;
+        }
+
+        // Escrever no disco
+        if (fwrite(buffer, 1, n, fp) != (size_t)n) {
+            perror("[File] Write error");
+            fclose(fp);
+            unlink(filename);
+            return -1;
+        }
+        
+        remaining -= n;
+    }
+
+    fclose(fp);
+    if (settings.verbose_mode) 
+        printf("[File] Saved %s (%d bytes)\n", filename, file_size);
+        
+    return 0;
+}
+
 
 
 // --- DISPATCHER TCP ---
@@ -199,17 +251,6 @@ CommandCode get_tcp_command(const char *code_str) {
     if (strcmp(code_str, "RID") == 0) return CMD_RID;
     if (strcmp(code_str, "CPS") == 0) return CMD_CPS;
     return CMD_UNKNOWN;
-}
-
-
-int handle_cre(int fd) { //TODO TIRAR DAQUI
-
-    printf("[TCP] CREATE recebido\n");
-
-    // resposta mínima só para testar
-    send_tcp_response(fd, "RCR OK\n");
-
-    return 0;
 }
 
 int handle_cls(int fd) { (void)fd; printf("TODO: Close\n"); return 0; }

@@ -5,6 +5,7 @@
 ServerSettings settings = {0};      // Configurações + Sockets
 ServerState server_state = {0};     // Base de Dados (Listas)
 pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Trinco da BD
+volatile sig_atomic_t stop_server = 0;
 
 int main(int argc, char *argv[]) {
 
@@ -31,6 +32,12 @@ int main(int argc, char *argv[]) {
     }
 
     run_server_loop();
-    // os closes estao no handle_sig. deviam estar em mais algum sitio?
+
+    // Quando o loop acaba (stop_server == 1), limpamos tudo aqui, EM SEGURANÇA.
+    printf("\n[Main] Stopping server...\n");
+    save_state();
+    if (settings.tcp_socket != -1) close(settings.tcp_socket);
+    if (settings.udp_socket != -1) close(settings.udp_socket);
+    clean_server_state();
     return 0;
 }

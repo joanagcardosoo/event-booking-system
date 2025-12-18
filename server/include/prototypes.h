@@ -70,8 +70,7 @@ int db_delete_user(char *uid);
 
 // Events
 Event* db_find_event(char *eid);
-Event* db_create_event(char *title, char *desc_file, char *date, char *time, int duration, char *owner_uid, int max_seats);
-
+Event* db_create_event(char *title, char *desc_file, char *date, char *time, char *owner_uid, int max_seats);
 // Reservations
 int db_user_has_reservation(Event *event, char *uid);
 int db_add_reservation(Event *event, char *uid);

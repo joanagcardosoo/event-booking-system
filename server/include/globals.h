@@ -13,4 +13,7 @@ extern ServerSettings settings;
 extern ServerState server_state;
 extern pthread_mutex_t state_lock; 
 
+// 3. Flag de Paragem do Servidor (Sinal)
+extern volatile sig_atomic_t stop_server;
+
 #endif // __GLOBALS_H__

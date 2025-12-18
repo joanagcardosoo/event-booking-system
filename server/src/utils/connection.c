@@ -128,7 +128,7 @@ int setup_tcp(int port) {
     }
 
     // 4. Listen
-    if (listen(settings.tcp_socket, 5) < 0) { // TODO POSSO DEIXAR O 5 ? PERGUNTAR AO BRANQUINHO
+    if (listen(settings.tcp_socket, 20) < 0) { // TODO POSSO DEIXAR O 20 ? PERGUNTAR AO BRANQUINHO
         close(settings.tcp_socket);
         return ERR_SOCKET_LISTEN;
     }

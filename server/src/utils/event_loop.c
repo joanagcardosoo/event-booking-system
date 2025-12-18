@@ -16,17 +16,25 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
     if (settings.verbose_mode)
         printf("[Main] Server ready and waiting for connections...\n");
 
-    while (1) {
+    while (!stop_server) {
         settings.temp_fds = settings.read_fds;
 
         // O Select bloqueia aqui.
         // Só acorda se houver DADOS UDP ou NOVA CONEXÃO TCP.
         int activity = select(settings.max_fd + 1, &settings.temp_fds, NULL, NULL, NULL);
 
-        if (activity < 0 && errno != EINTR) {
-            perror("[Fatal] Select error");
-            break; // Se o select falhar catastroficamente, saímos do loop TODO METER ISTO NO ERRORS.C E TALVEZ DAR EXIT
+        if (activity < 0) {
+            // Caso A: Foi uma interrupção de sinal (CTRL+C)?
+            if (errno == EINTR) {
+                // Se a flag foi ativada pelo handler, saímos do loop agora.
+                if (stop_server) break;
+                continue; // Se foi um sinal irrelevante, tentamos o select outra vez
+            }
+            // Caso B: Foi um erro grave (EBADF, EINVAL, ENOMEM)?
+            perror("[Fatal] Select error"); // TODO: errors.c
+            break;
         }
+
         // --- CASO 1: MENSAGEM UDP ---
         if (FD_ISSET(settings.udp_socket, &settings.temp_fds)) {
             char buffer[MAX_UDP_BUFFER];

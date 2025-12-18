@@ -1,7 +1,7 @@
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
-
+/*
 // --- HANDLER LOGIN UDP ---
 void handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) { // continua a achar que aqui fazia mais sentido estar a enviar TASKS INTEIRAS TODO
     char uid[UID_LENGTH + 1];
@@ -87,4 +87,4 @@ int parse_lin(const char *input, char *uid_out, char *pass_out) {
     strcpy(pass_out, temp_pass);
 
     return 0;
-}
+}*/

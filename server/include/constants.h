@@ -24,16 +24,33 @@
 #define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
 
 
-// --- LIMITES DO PROTOCOLO (Tamanhos de Strings apenas) ---
-#define UID_LENGTH 6 
-#define PASS_LENGTH 8 
-#define EID_LENGTH 3
+// ==========================================
+//        LIMITES DO PROTOCOLO (BUFFER SIZES) TODO EU N QUERO TER 
+// ==========================================
+// Nota: Todos os tamanhos incluem +1 para o terminador '\0'
 
-// Constantes para os Eventos (Resolvendo o teu TODO)
-#define TITLE_SIZE 25      // Protocolo costuma definir limites
-#define FILENAME_SIZE 25   
-#define DATE_SIZE 11       // "DD-MM-YYYY" + '\0'
-#define TIME_SIZE 6        // "HH:MM" + '\0'
+// UID: "a 6-digit IST student number" [cite: 16]
+#define UID_SIZE 6           // 6 dígitos + '\0'
+
+// Password: "8 alphanumeric characters" [cite: 16]
+#define PASS_SIZE 8          // 8 caracteres + '\0'
+
+// EID: "a 3-digit number" [cite: 19]
+#define EID_SIZE 3           // 3 dígitos + '\0'
+
+// Event Name: "maximum of 10 characters" [cite: 182]
+#define TITLE_SIZE 10       // 10 caracteres + '\0'
+
+// Filename: "limited to a total of 24... characters" [cite: 259]
+// Usa apenas ESTA constante para o ficheiro, apaga as outras confusões.
+#define FILENAME_MAX_SIZE 24 // 24 caracteres + '\0'
+
+// Date: "dd-mm-yyyy" (10 chars) [cite: 183]
+#define DATE_SIZE 10         // 10 caracteres + '\0'
+
+// Time: "hh:mm" (5 chars) [cite: 183]
+#define TIME_SIZE 5          // 5 caracteres + '\0'
+
 
 // --- BUFFERS ---
 #define MAX_UDP_BUFFER 4096
@@ -41,15 +58,15 @@
 #define MAX_TASK_QUEUE 100
 
 
-#define MAX_PAYLOAD_SIZE (10 * 1024 * 1024) // 10MB
+#define MAX_PAYLOAD_SIZE (10 * 1024 * 1024) // 10MB TODO VERIFICAR SE É ISTO OU O 1000*1000*10
 
 // --- ESTRUTURAS DE DADOS (DATABASE - LISTAS LIGADAS) ---
 
 // 1. Utilizador (Nó da Lista)
 
 typedef struct User {
-    char uid[UID_LENGTH + 1];
-    char password[PASS_LENGTH + 1];
+    char uid[UID_SIZE + 1];
+    char password[PASS_SIZE + 1];
     int logged_in;
     struct User *next; // Ponteiro para o próximo user
 } User;
@@ -57,7 +74,7 @@ typedef struct User {
 // 2. Reserva (Nó da Lista dentro do Evento)
 
 typedef struct Reservation {
-    char uid[UID_LENGTH + 1];
+    char uid[UID_SIZE + 1];
     struct Reservation *next; // Ponteiro para a próxima reserva
 } Reservation;
 
@@ -65,20 +82,25 @@ typedef struct Reservation {
 // 3. Evento (Nó da Lista)
 
 typedef struct Event {
-    char eid[EID_LENGTH + 1];
-    char title[TITLE_SIZE];
-    char description_filename[FILENAME_SIZE];
-    char date[DATE_SIZE]; // METER TUDO COMO CONSTANTES TODO
-    char time[TIME_SIZE];
-    int duration;
-    char owner_uid[UID_LENGTH + 1];
-    int max_seats;
-    int reserved_seats;
-    // Lista de Reservas (Sem limites!)
+    char eid[EID_SIZE + 1];                       // ID do evento (ex: "001")
+    char title[TITLE_SIZE + 1];                   // Nome curto (ex: "Concerto")
+    char description_filename[FILENAME_MAX_SIZE + 1]; // Nome do ficheiro no disco (ex: "poster.jpg")
+    
+    char date[DATE_SIZE + 1];                     // "01-01-2025"
+    char time[TIME_SIZE + 1];                     // "20:00"
+    char owner_uid[UID_SIZE + 1];                 // Quem criou (ex: "123456")
+    
+    int max_seats;                            // Lotação total
+    int reserved_seats;                       // Quantos já reservaram (cache para rapidez)
+    
+    // Lista de Reservas (Quem vai ao evento)
     Reservation *reservations_head;
-    // Próximo Evento
+    
+    // Próximo Evento na lista global
     struct Event *next;
 } Event;
+
+#define FILENAME_MAX_SIZE 24 // [cite: 259]
 
 // 4. Estado Global
 typedef struct {

@@ -77,13 +77,18 @@ CommandCode get_udp_command(const char *code_str) {
     if (strcmp(code_str, "UNR") == 0) return CMD_UNR;
     if (strcmp(code_str, "LME") == 0) return CMD_LME;
     if (strcmp(code_str, "LMR") == 0) return CMD_LMR;
-    return CMD_UNKNOWN; // por isto a send_udp_response de erro?? TODO VER ISTO
+    return CMD_UNKNOWN;
 }
 
 
 // --- STUBS (Funções vazias para compilar) --- //TODO TIRAR DAQUI
 // Quando implementares a lógica real, apagas isto daqui e escreves a sério.
 
+void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
+    (void)fd; (void)addr; (void)len; (void)buffer;
+    printf("TODO: Implementar Login\n");
+    send_udp_response(fd, addr, len, "OK\n");
+}
 
 void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     (void)fd; (void)addr; (void)len; (void)buffer;
