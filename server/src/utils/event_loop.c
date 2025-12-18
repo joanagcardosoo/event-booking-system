@@ -37,7 +37,7 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
 
         // --- CASO 1: MENSAGEM UDP ---
         if (FD_ISSET(settings.udp_socket, &settings.temp_fds)) {
-            char buffer[MAX_UDP_BUFFER];
+            char buffer[NET_BUFFER_SIZE];
             struct sockaddr_in client_addr;
             socklen_t addr_len = sizeof(client_addr);
 

@@ -5,7 +5,7 @@
 int handle_create(const char *input) {
     char name[EVENT_NAME_LENGTH + 1];
     char event_fname[EVENT_FNAME_LENGTH + 1];
-    char event_date[EVENT_DATE_LENGTH + 1];
+    char event_date[EVENT_DATETIME_LENGTH + 1];
     int num_atendees;
     int status;
 
@@ -18,8 +18,8 @@ int handle_create(const char *input) {
 
 int create_event(const char *name, const char *event_fname, const char *event_date, int num_atendees) {
     int fd;
-    char response[MAX_TCP_RESPONSE_SIZE];
-    char tcp_header[MAX_TCP_MESSAGE_SIZE]; 
+    char response[TCP_CHUNK_SIZE];
+    char tcp_header[TCP_CHUNK_SIZE]; 
     long fsize;
     FILE *file;
     int status; // TODO PASSAR A DECLARAR TODAS AS VARIAVEIS SO QUANDO ELAS SAO USADAS PELA PRIMEIRA VEZ. PERGUNTAR OQ BRANQUINHO PREFERE
@@ -82,6 +82,29 @@ int create_event(const char *name, const char *event_fname, const char *event_da
         close(fd);
         return status;
     }
+
+    // TODO TALVEZ MUDAR ESTE BLOCO ACIMA PARA ISTO:
+    /*
+    // 4. ENVIAR FICHEIRO POR CHUNKS (Sem malloc!)
+    // Lê 8192 bytes, Envia 8192 bytes, Repete.
+    while ((n_read = fread(file_buffer, 1, sizeof(file_buffer), file)) > 0) {
+        status = send_tcp_bytes(fd, file_buffer, n_read);
+        if (status) {
+            fclose(file);
+            close(fd);
+            return status;
+        }
+    }
+    
+    // Verificar se houve erro de leitura no disco
+    if (ferror(file)) {
+        fclose(file);
+        close(fd);
+        return ERR_FILE_READ;
+    }
+
+    fclose(file);
+    */
 
     // End TCP Message with \n
     if (write(fd, "\n", 1) < 0) {

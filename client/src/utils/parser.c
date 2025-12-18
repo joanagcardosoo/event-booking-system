@@ -68,7 +68,7 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
 
     strcpy(event_name_out, event_name);
     strcpy(event_fname_out, event_fname);
-    snprintf(event_date_out, EVENT_DATE_LENGTH + 1, "%.10s %.5s", date_part, time_part);
+    snprintf(event_date_out, EVENT_DATETIME_LENGTH + 1, "%.10s %.5s", date_part, time_part);
     *num_atendees_out = atendees_val;
 
     return 0;

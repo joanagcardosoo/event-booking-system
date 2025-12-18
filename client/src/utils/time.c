@@ -2,6 +2,7 @@
 #include "../../include/globals.h"
 #include "../../include/prototypes.h"
 // TODO  no projto todo validar datas enviadas e recebidas pelo servidor
+// TODO METER NO COMMON.C
 
 /**
  * Verifica se um ano é bissexto.

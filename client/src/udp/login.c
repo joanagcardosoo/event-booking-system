@@ -8,7 +8,7 @@ int handle_login(const char *input) {
     int status;
 
     // Parse input to extract UID and password
-    status = parse_login(input, uid, password);
+    status = parse_login(input, uid, password); // TODO VERIFICAR SE ELE  N ESTÁ JA LOGGED IN
     if (status) return status;
 
     return login(uid, password);
@@ -16,7 +16,7 @@ int handle_login(const char *input) {
 
 int login(const char *uid, const char *password) {
     char udp_message[21]; // 21 = "LIN " + UID + " " + password + "\n" + "\0" // TODO METER ESTAS COISAS COMO CONSTANTES
-    char udp_response[MAX_UDP_RESPONSE_SIZE]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
+    char udp_response[NET_BUFFER_SIZE]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
     int status;
     char resp[4]; // Para "OK", "REG", "NOK"
 

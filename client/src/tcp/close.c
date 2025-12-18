@@ -15,8 +15,8 @@ int handle_close(const char *input) {
 
 int close_event(const char* eid) {
     int fd;
-    char response[MAX_TCP_RESPONSE_SIZE];
-    char tcp_header[MAX_TCP_MESSAGE_SIZE];   
+    char response[TCP_CHUNK_SIZE];
+    char tcp_header[TCP_CHUNK_SIZE];   
     int status;
 
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;

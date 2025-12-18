@@ -13,8 +13,8 @@ int handle_myevents(const char *input) {
 
 int myevents() {
     char udp_message[21];
-    char udp_response[MAX_UDP_RESPONSE_SIZE]; //todo mudar tamanho, tem que ser algo grande e meter no constants.h
-    int status;
+    char udp_response[NET_BUFFER_SIZE]; //todo mudar tamanho, tem que ser algo grande e meter no constants.h
+    int status; //TODO meter = NO_ERR; EM TODOS
     char *token;
     char *eid;
     char *state;

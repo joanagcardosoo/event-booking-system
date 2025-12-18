@@ -11,7 +11,7 @@ int handle_unregister(const char *input) {
 
 int unregister() {
     char udp_message[21];
-    char udp_response[MAX_UDP_RESPONSE_SIZE];
+    char udp_response[NET_BUFFER_SIZE];
     int status;
     char resp[4];
 

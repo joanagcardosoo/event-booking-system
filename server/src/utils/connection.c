@@ -54,7 +54,7 @@ int load_arguments(int argc, char *argv[]) {
 
 // --- 2. SETUP SERVER (Hardware Concurrency) ---
 int setup_server(int port) {
-    int status;
+    int status = NO_ERR;
 
     // A. Iniciar Rede TCP
     status = setup_tcp(port);

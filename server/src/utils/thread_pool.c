@@ -9,7 +9,8 @@ static pthread_cond_t queue_cond = PTHREAD_COND_INITIALIZER;
 static pthread_t *thread_pool = NULL;
 
 void *worker_thread(void *arg) {
-    (void)arg; 
+    (void)arg;
+    int status = NO_ERR;
     while (TRUE) {
         Task task;
 
@@ -27,8 +28,9 @@ void *worker_thread(void *arg) {
 
         // 2. Processar TODO ACHO Q É AQUI Q TEM QUE DAR OS ERRORS
         if (task.type == JOB_UDP) {
-            process_udp_request(settings.udp_socket, &task.client_addr, task.addr_len, task.udp_data); 
-
+            status = process_udp_request(settings.udp_socket, &task.client_addr, task.addr_len, task.udp_data); 
+            if (status) handle_udp_error(status); // TODO FAZER ERROR HANDLING AQUI
+            
             if (settings.verbose_mode) {
                 char ip_str[INET_ADDRSTRLEN];
                 inet_ntop(AF_INET, &(task.client_addr.sin_addr), ip_str, INET_ADDRSTRLEN); // INET_NTOP não é thread-safe
@@ -37,7 +39,8 @@ void *worker_thread(void *arg) {
             }
         }
         else if (task.type == JOB_TCP) {
-            process_tcp_request(task.socket_fd); // TODO ACHO Q É AQUI Q LIDO COM OS ERROS NO STATUS
+            status = process_tcp_request(task.socket_fd); // TODO ACHO Q É AQUI Q LIDO COM OS ERROS NO STATUS
+            if (status) handle_tcp_error(status); // TODO FAZER ERROR HANDLING AQUI
 
             close(task.socket_fd);
             
@@ -83,8 +86,8 @@ int push_task(TaskType type, int fd, char *data, struct sockaddr_in addr) {
         task_queue.tasks[r].addr_len = sizeof(addr);
         
         if (data) {
-            strncpy(task_queue.tasks[r].udp_data, data, MAX_UDP_BUFFER - 1);
-            task_queue.tasks[r].udp_data[MAX_UDP_BUFFER - 1] = '\0';
+            strncpy(task_queue.tasks[r].udp_data, data, NET_BUFFER_SIZE - 1);
+            task_queue.tasks[r].udp_data[NET_BUFFER_SIZE - 1] = '\0';
         } else {
             task_queue.tasks[r].udp_data[0] = '\0';        
         }

@@ -16,8 +16,8 @@ int handle_reserve(const char *input) {
 int reserve_event(const char *eid, int seats) {
     int fd;
     int status;
-    // char response[MAX_TCP_RESPONSE_SIZE]; TODO VER SE QUERO USAR ESTE METODO OU O DO TOKEN MAS SER CONSISTENTE
-    char request[MAX_TCP_MESSAGE_SIZE];
+    // char response[TCP_CHUNK_SIZE]; TODO VER SE QUERO USAR ESTE METODO OU O DO TOKEN MAS SER CONSISTENTE
+    char request[TCP_CHUNK_SIZE];
     const char *delimiters = " \n";
     char token[128];
 

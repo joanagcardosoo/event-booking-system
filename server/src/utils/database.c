@@ -21,10 +21,10 @@ User* db_create_user(char *uid, char *pass) {
     User *new_user = malloc(sizeof(User));
     if (!new_user) return NULL;
 
-    strncpy(new_user->uid, uid, UID_SIZE);
-    new_user->uid[UID_SIZE] = '\0'; // Posição 6
-    strncpy(new_user->password, pass, PASS_SIZE);
-    new_user->password[PASS_SIZE] = '\0'; // Posição 10
+    strncpy(new_user->uid, uid, UID_LENGTH);
+    new_user->uid[UID_LENGTH] = '\0'; // Posição 6
+    strncpy(new_user->password, pass, PASS_LENGTH);
+    new_user->password[PASS_LENGTH] = '\0'; // Posição 8
     new_user->logged_in = 0;
     new_user->next = NULL;
 
@@ -99,26 +99,26 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
 // 3. Copiar Strings (CORRIGIDO PARA A TUA STRUCT COM +1)
     
     // Title
-    // Copiamos até TITLE_SIZE caracteres. 
-    // Como a struct tem TITLE_SIZE + 1, o terminador fica no índice TITLE_SIZE.
-    strncpy(new_event->title, title, TITLE_SIZE);
-    new_event->title[TITLE_SIZE] = '\0'; // Posição 10 (segura, pois array tem 11)
+    // Copiamos até EVENT_NAME_LENGTH caracteres. 
+    // Como a struct tem EVENT_NAME_LENGTH + 1, o terminador fica no índice EVENT_NAME_LENGTH.
+    strncpy(new_event->title, title, EVENT_NAME_LENGTH);
+    new_event->title[EVENT_NAME_LENGTH] = '\0'; // Posição 10 (segura, pois array tem 11)
 
     // Filename
-    strncpy(new_event->description_filename, desc_file, FILENAME_MAX_SIZE);
-    new_event->description_filename[FILENAME_MAX_SIZE] = '\0'; // Posição 24
+    strncpy(new_event->description_filename, desc_file, EVENT_FNAME_LENGTH);
+    new_event->description_filename[EVENT_FNAME_LENGTH] = '\0'; // Posição 24
 
     // Date
-    strncpy(new_event->date, date, DATE_SIZE);
-    new_event->date[DATE_SIZE] = '\0'; // Posição 10 (exatamente onde queremos)
+    strncpy(new_event->date, date, DATE_LENGTH);
+    new_event->date[DATE_LENGTH] = '\0'; // Posição 10 (exatamente onde queremos)
 
     // Time
-    strncpy(new_event->time, time, TIME_SIZE);
-    new_event->time[TIME_SIZE] = '\0'; // Posição 5
+    strncpy(new_event->time, time, TIME_LENGTH);
+    new_event->time[TIME_LENGTH] = '\0'; // Posição 5
 
     // Owner UID
-    strncpy(new_event->owner_uid, owner_uid, UID_SIZE);
-    new_event->owner_uid[UID_SIZE] = '\0'; // Posição 6
+    strncpy(new_event->owner_uid, owner_uid, UID_LENGTH);
+    new_event->owner_uid[UID_LENGTH] = '\0'; // Posição 6
     
     // Inteiros
     new_event->max_seats = max_seats;
@@ -163,8 +163,8 @@ int db_add_reservation(Event *event, char *uid) {
     Reservation *new_res = malloc(sizeof(Reservation));
     if (!new_res) return -1;
 
-    strncpy(new_res->uid, uid, UID_SIZE);
-    new_res->uid[UID_SIZE] = '\0'; // Posição 6
+    strncpy(new_res->uid, uid, UID_LENGTH);
+    new_res->uid[UID_LENGTH] = '\0'; // Posição 6
     new_res->next = NULL;
 
     // Adicionar à lista de reservas do evento

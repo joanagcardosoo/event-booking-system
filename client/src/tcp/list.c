@@ -12,7 +12,7 @@ int handle_list(const char *input) {
 
 int list_events() {
     int fd;
-    char response[MAX_TCP_RESPONSE_SIZE];
+    char response[TCP_CHUNK_SIZE];
     int status;
     const char *message; // TODO MUDAR O NOME DISTO PRA TCP_HEADER
 

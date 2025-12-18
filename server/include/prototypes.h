@@ -24,12 +24,9 @@ void run_server_loop();
 // --- HANDLERS (Operações) ---
 // Adiciona isto para o compilador não reclamar
 int read_until(int fd, char *buffer, int size, char *delimiters);
-void handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-void handle_unr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-void handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-void handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+int handle_lme(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+int handle_lmr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
 
-int handle_cre(int fd);
 int handle_cls(int fd);
 int handle_lst(int fd);
 int handle_sed(int fd);
@@ -40,19 +37,32 @@ int handle_cps(int fd);
 int send_tcp_response(int client_fd, const char *message);
 int read_until(int fd, char *buffer, int size, char *delimiters);
 int read_exact(int fd, char *buffer, int size);
+int receive_and_save_file(int socket_fd, char *filename, int file_size);
 int process_tcp_request(int client_fd); // TODO PORQUE QUE ESTE RETORNA INT E O DO UDP RETORNA VOID
 CommandCode get_tcp_command(const char *code_str);
 
+int handle_cre(int fd);
+
 // --- udp.c ---
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
-void process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
+int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
 CommandCode get_udp_command(const char *code_str);
 
-// --- login.c ---
-void handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
-void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
-int parse_lin(const char *input, char *uid_out, char *pass_out);
 
+// --- login.c ---
+int handle_lin(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+
+// --- logout.c ---
+int handle_lou(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void logout(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+
+// --- unregister.c ---
+int handle_unr(int fd, struct sockaddr_in *addr, socklen_t len, char *buffer);
+void unregister(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password);
+
+// parser
+int parse_uid_pass(const char *input, char *uid_out, char *pass_out);
 
 // --- thread_pool.c ---
 int init_thread_pool(int num_threads);
@@ -82,5 +92,12 @@ void handle_sig(int sig);
 void handle_load_state_error(ErrorCode code);
 void handle_load_arguments_error(ErrorCode code);
 void handle_setup_server_error(ErrorCode code);
+void handle_udp_error(ErrorCode code);
+void handle_tcp_error(ErrorCode code);
+void handle_create_error(ErrorCode code);
+void handle_time_error(ErrorCode code);
+
+// Datetime utils
+int validate_datetime(const char *date_str, const char *time_str, int check_past);
 
 #endif // __PROTOTYPES_H__

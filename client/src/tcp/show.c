@@ -17,7 +17,7 @@ int handle_show(const char *input) {
 int show_event(const char *eid) {
     int fd;
     int status;
-    char tcp_header[MAX_TCP_MESSAGE_SIZE];
+    char tcp_header[TCP_CHUNK_SIZE];
     char token[128]; // TODO MUDAR ESTE 128 PARA UMA CONSTANTE, OU VER SE QUERO ISTO OU SE PD SER MAIS PEQUENO
     const char *delimiters;
 

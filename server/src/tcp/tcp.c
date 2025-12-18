@@ -44,29 +44,50 @@ int read_until(int fd, char *buffer, int size, char *delimiters) {
     char c;
     int n;
 
-    while (i < size - 1) {
+    // 1. Ler até encher o buffer ou encontrar delimitador
+    while (i < size - 1) { 
         n = read(fd, &c, 1);
-        printf("Read byte: '%c' (n=%d)\n", c, n); // DEBUG
-        
+
         if (n == 1) {
-            // Verifica se o caracter lido é um dos delimitadores
+            // Se encontrarmos o delimitador, terminamos com sucesso
             if (strchr(delimiters, c) != NULL) {
-                // Encontrámos o fim! 
-                // Não guardamos o delimitador no buffer de retorno (opção de design)
-                break; 
+                buffer[i] = '\0';
+                return i; 
             }
+            // Se não, guardamos o caracter
             buffer[i++] = c;
-        } else if (n == 0) {
-            return 0; // EOF (Cliente fechou a conexão)
-        } else {
-            if (errno == EINTR) continue;
-            return -1; // Erro de leitura
+        } 
+        else if (n == 0) return 0; // EOF (Ligação fechada)
+        else {
+            if (errno == EINTR) continue; // Sinal interrompeu, tentar de novo
+            return -1; // Erro real
         }
     }
-    printf("Total bytes read before delimiter: %d\n", i); // DEBUG
-    buffer[i] = '\0';
-    printf("Buffer content: '%s'\n", buffer); // DEBUG
-    return i; // Retorna número de bytes lidos
+
+    // 2. O Buffer encheu (i == size - 1). 
+    //    Temos de verificar se o PRÓXIMO caracter é o delimitador.
+    //    Se for, está tudo bem (a string cabia à justa).
+    //    Se não for, a string é demasiado grande para o buffer.
+
+    n = read(fd, &c, 1);
+
+    if (n == 1) {
+        if (strchr(delimiters, c) != NULL) {
+            // SUCESSO! Era mesmo o delimitador.
+            // Consumimos o delimitador do socket e retornamos a string limpa.
+            buffer[i] = '\0';
+            return i;
+        } else {
+            // ERRO! O caracter lido NÃO é um delimitador.
+            // Significa que o token é maior que o buffer (Overflow).
+            // Opcional: Podes querer consumir o resto do lixo ou fechar a conexão.
+            // Aqui retornamos erro para o handler fechar a conexão.
+            return -1; 
+        }
+    } else {
+        // EOF ou Erro ao tentar ler o delimitador final
+        return (n == 0) ? 0 : -1;
+    }
 }
 
 // --- LER N BYTES EXATOS ---
@@ -172,7 +193,7 @@ int receive_and_save_file(int socket_fd, char *filename, int file_size) {
     }
 
     // 3. Ler do Socket e Escrever no Ficheiro em blocos
-    char buffer[4096]; // Buffer temporário de 4KB
+    char buffer[TCP_CHUNK_SIZE]; // Buffer temporário de 4KB TODO VER SE N QUERO METER AQUI A CONSTANTE TCP_CHUNK_SIZE
     int remaining = file_size;
     
     while (remaining > 0) {
@@ -212,16 +233,17 @@ int receive_and_save_file(int socket_fd, char *filename, int file_size) {
 // para a função específica ler o resto do socket.
 int process_tcp_request(int client_fd) {
     // 1. Buffer de segurança (10 bytes chega para ler "CRE", "HELP", "CREAA")
-    char command_buf[10]; 
+    char command_buf[10];
+    int status = NO_ERR;
 
     // 2. Ler o primeiro token (até encontrar espaço, enter ou encher o buffer)
     // " \n\r" garante compatibilidade com Linux e Windows/Telnet
-    int n = read_until(client_fd, command_buf, sizeof(command_buf), " \n\r");
-    
+    status = read_until(client_fd, command_buf, sizeof(command_buf), " \n\r");
+    // TODO TRATAR ERROS AQUI
     // 3. Verificação de Erros de Leitura
-    if (n <= 0) {
-        // n == 0: Cliente fechou conexão (EOF)
-        // n == -1: Erro no socket TODO LIDAR COM ERROS
+    if (status <= 0) {
+        // status == 0: Cliente fechou conexão (EOF)
+        // status == -1: Erro no socket TODO LIDAR COM ERROS
         // Em ambos os casos, retornamos -1 para a thread fechar o socket.
         return -1; 
     }
@@ -237,8 +259,9 @@ int process_tcp_request(int client_fd) {
         case CMD_CPS: return handle_cps(client_fd);
         default:
             send_tcp_response(client_fd, "ERR\n");
-            printf("[TCP] Unknown command: %s\n", command_buf);
-            return -1;
+            if (settings.verbose_mode)
+                printf("[TCP] Unknown command received: %s\n", command_buf);
+            return -1; // TODO TORNAR ISTO NUM ERRO
     }
 }
 

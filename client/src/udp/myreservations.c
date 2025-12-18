@@ -12,7 +12,7 @@ int handle_myreservations(const char *input) {
 
 int myreservations() {
     char udp_message[21];
-    char udp_response[MAX_UDP_RESPONSE_SIZE];
+    char udp_response[NET_BUFFER_SIZE];
     int status;
     char *token;
     char *eid;

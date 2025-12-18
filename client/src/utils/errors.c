@@ -3,7 +3,7 @@
 #include "../../include/globals.h"
 
 // ----------- UDP Errors -----------
-// MUDAR O TIPO DOS ERROR CODE DO ARGUMENTO PARA ERRORCODE TODO
+// MUDAR O TIPO DOS ERROR CODE DO ARGUMENTO PARA ERRORCODE 
 void handle_udp_error(int error_code) {
     switch (error_code) {
         case ERR_UDP_SOCKET_CREATION:

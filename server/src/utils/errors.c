@@ -59,72 +59,114 @@ void handle_setup_server_error(ErrorCode code) {
     }
 }
 
-// Função genérica para imprimir erros do sistema (com perror)
-void log_sys_error(ErrorCode code) {
-    switch (code) {
-        case ERR_SOCKET_CREATE:
-            perror("[System] Error creating socket");
+
+
+// 2. Trata erros específicos da Lógica do Create (DB, Auth, Files)
+void handle_create_error(ErrorCode error_code) {
+    // Estes são erros de lógica, usamos printf para logar no servidor
+    if (!settings.verbose_mode) return; 
+
+    switch (error_code) {
+        // --- Erros de Protocolo/Formato ---
+        case ERR_PROTO_FORMAT:
+            printf("[Create] Error: Invalid command format (UID, Pass or Values).\n");
             break;
-        case ERR_SOCKET_BIND:
-            fprintf(stderr, "[System] Error binding to port (Is it already in use?)\n");
-            perror("Bind error");
+        
+        // --- Erros de Base de Dados / Autenticação ---
+        case ERR_DB_USER_NOT_FOUND:
+            printf("[Create] Failed: User not found (sent NLG).\n");
             break;
-        case ERR_SOCKET_LISTEN:
-            perror("[System] Error listening on socket");
+        case ERR_DB_PASS_WRONG:
+            printf("[Create] Failed: Wrong password (sent WRP).\n");
             break;
-        case ERR_SOCKET_OPT:
-            perror("[System] Error setting socket options");
+        case ERR_DB_EVENT_LIMIT:
+            printf("[Create] Failed: Max events limit (999) reached.\n");
             break;
-        case ERR_SELECT_FAIL:
-            perror("[System] Select failed");
-            break;
-        case ERR_ACCEPT_FAIL:
-            perror("[System] Accept failed");
-            break;
-        case ERR_RECV_FAIL:
-            perror("[Network] Error receiving data");
-            break;
-        case ERR_SEND_FAIL:
-            perror("[Network] Error sending data");
-            break;
-        case ERR_THREAD_CREATE:
-            perror("[System] Failed to create thread");
-            break;
-        case ERR_MALLOC_FAIL:
-            fprintf(stderr, "[Critical] Memory allocation failed\n");
-            break;
-        case ERR_FILE_OPEN:
-            fprintf(stderr, "[File] Failed to open file\n");
-            break;
+
+        // --- Erros Específicos de Ficheiros no Create ---
+        case ERR_FILE_RENAME:
+             // Este é semi-crítico, mas como o evento foi criado, tratamos aqui
+             printf("[Create] Warning: Event created but failed to rename file.\n");
+             break;
+        case ERR_FILE_WRITE:
+             printf("[Create] Error: Failed to save uploaded file to temp.\n");
+             break;
+             
         default:
-            fprintf(stderr, "[System] Unknown System Error (%d)\n", code);
+            printf("[Create] Unknown logic error (%d).\n", error_code);
     }
 }
 
-// Função para erros de protocolo/negócio (apenas logs informativos, não crasham o server)
-void log_proto_error(ErrorCode code) {
-    if (!settings.verbose_mode) return; // Só mostra estes erros se estiver em modo Verbose
+// 3. Dispatcher Principal de Erros TCP
+void handle_tcp_error(ErrorCode error_code) {
+    // A. Verificar se é erro de Datas (Range 30-36)
+    if (error_code >= ERR_INVALID_DATE_FORMAT && error_code <= ERR_DATE_IN_PAST) {
+        handle_time_error(error_code);
+    }
+    // B. Verificar se são erros de Lógica/DB (Range 10-29 + Erros de ficheiro não fatais)
+    // Aqui agrupamos os erros que o handle_create_error sabe tratar
+    else if (error_code == ERR_PROTO_FORMAT || 
+             error_code == ERR_DB_USER_NOT_FOUND || 
+             error_code == ERR_DB_PASS_WRONG || 
+             error_code == ERR_DB_EVENT_LIMIT ||
+             error_code == ERR_FILE_RENAME ||
+             error_code == ERR_FILE_WRITE) {
+        
+        handle_create_error(error_code);
+    }
+    // C. Erros de Sistema Críticos (Geralmente negativos ou Socket/Malloc)
+    else {
+        switch (error_code) {
+            case ERR_SOCKET_READ:
+                if (errno != 0) perror("[TCP] Error reading from socket");
+                else if (settings.verbose_mode) printf("[TCP] Client closed connection (EOF).\n");
+                break;
+            case ERR_SOCKET_WRITE:
+                perror("[TCP] Error writing to socket");
+                break;
+            case ERR_MALLOC_FAIL:
+                fprintf(stderr, "[System] Critical: Memory allocation failed.\n");
+                break;
+            case ERR_FILE_OPEN:
+                perror("[File] Failed to open file");
+                break;
+            default:
+                // Se chegou aqui, é um código que não mapeámos explicitamente
+                printf("[TCP] Unhandled error code: %d\n", error_code);
+                break;
+        }
+    }
+}
 
-    switch (code) {
-        case ERR_PROTO_FORMAT:
-            printf("[Proto] Invalid message format\n");
+void handle_udp_error(ErrorCode error_code) {
+    printf("UDP Error occurred: %d\n", error_code);
+}
+
+void handle_time_error(ErrorCode error_code) {
+    switch (error_code) {
+        case ERR_INVALID_DATE_FORMAT:
+            printf("Error: Invalid date format. Please use: dd-mm-yyyy hh:mm\n");
             break;
-        case ERR_PROTO_CMD:
-            printf("[Proto] Unknown command received\n");
+        case ERR_INVALID_DAY:
+            printf("Error: Invalid day. Must be between 1 and the maximum days for the given month.\n");
             break;
-        case ERR_DB_USER_NOT_FOUND:
-            printf("[Auth] User not found\n");
+        case ERR_INVALID_MONTH:
+            printf("Error: Invalid month. Must be between 01 and 12.\n");
             break;
-        case ERR_DB_PASS_WRONG:
-            printf("[Auth] Wrong password attempt\n");
+        case ERR_INVALID_YEAR: // TODO PERGUNTAR SE O MEU LIMITE É OOK E SE É OK TER ISTO NO ERROR
+            printf("Error: Invalid year. Must be between 1900 and 3000.\n");
             break;
-        case ERR_DB_EVENT_NOT_FOUND:
-            printf("[Event] Event not found\n");
+        case ERR_INVALID_HOUR:
+            printf("Error: Invalid hour. Must be between 00 and 23.\n");
             break;
-        case ERR_DB_EVENT_FULL:
-            printf("[Event] Reservation rejected (Sold Out)\n");
+        case ERR_INVALID_MINUTE:
+            printf("Error: Invalid minute. Must be between 00 and 59.\n");
+            break;
+        case ERR_DATE_IN_PAST:
+            printf("Error: You cannot schedule an event in the past.\n");
             break;
         default:
-            printf("[Logic] Business logic error (%d)\n", code);
+            printf("Error: Unknown time validation error occurred (%d).\n", error_code);
+            break;
     }
 }

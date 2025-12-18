@@ -21,40 +21,9 @@
 #include "../../common/common.h"
 
 // --- LIMITES PARSER
-#define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
+#define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico NAO SEI SE QUERO ISTO AQUI OU NO COMMON
 
-
-// ==========================================
-//        LIMITES DO PROTOCOLO (BUFFER SIZES) TODO EU N QUERO TER 
-// ==========================================
-// Nota: Todos os tamanhos incluem +1 para o terminador '\0'
-
-// UID: "a 6-digit IST student number" [cite: 16]
-#define UID_SIZE 6           // 6 dígitos + '\0'
-
-// Password: "8 alphanumeric characters" [cite: 16]
-#define PASS_SIZE 8          // 8 caracteres + '\0'
-
-// EID: "a 3-digit number" [cite: 19]
-#define EID_SIZE 3           // 3 dígitos + '\0'
-
-// Event Name: "maximum of 10 characters" [cite: 182]
-#define TITLE_SIZE 10       // 10 caracteres + '\0'
-
-// Filename: "limited to a total of 24... characters" [cite: 259]
-// Usa apenas ESTA constante para o ficheiro, apaga as outras confusões.
-#define FILENAME_MAX_SIZE 24 // 24 caracteres + '\0'
-
-// Date: "dd-mm-yyyy" (10 chars) [cite: 183]
-#define DATE_SIZE 10         // 10 caracteres + '\0'
-
-// Time: "hh:mm" (5 chars) [cite: 183]
-#define TIME_SIZE 5          // 5 caracteres + '\0'
-
-
-// --- BUFFERS ---
-#define MAX_UDP_BUFFER 4096
-#define MAX_TCP_BUFFER 4096
+// --- REDE ---
 #define MAX_TASK_QUEUE 100
 
 
@@ -65,8 +34,8 @@
 // 1. Utilizador (Nó da Lista)
 
 typedef struct User {
-    char uid[UID_SIZE + 1];
-    char password[PASS_SIZE + 1];
+    char uid[UID_LENGTH + 1];
+    char password[PASS_LENGTH + 1];
     int logged_in;
     struct User *next; // Ponteiro para o próximo user
 } User;
@@ -74,7 +43,7 @@ typedef struct User {
 // 2. Reserva (Nó da Lista dentro do Evento)
 
 typedef struct Reservation {
-    char uid[UID_SIZE + 1];
+    char uid[UID_LENGTH + 1];
     struct Reservation *next; // Ponteiro para a próxima reserva
 } Reservation;
 
@@ -82,13 +51,13 @@ typedef struct Reservation {
 // 3. Evento (Nó da Lista)
 
 typedef struct Event {
-    char eid[EID_SIZE + 1];                       // ID do evento (ex: "001")
-    char title[TITLE_SIZE + 1];                   // Nome curto (ex: "Concerto")
-    char description_filename[FILENAME_MAX_SIZE + 1]; // Nome do ficheiro no disco (ex: "poster.jpg")
+    char eid[EID_LENGTH + 1];                       // ID do evento (ex: "001")
+    char title[EVENT_NAME_LENGTH + 1];                   // Nome curto (ex: "Concerto")
+    char description_filename[EVENT_FNAME_LENGTH + 1]; // Nome do ficheiro no disco (ex: "poster.jpg")
     
-    char date[DATE_SIZE + 1];                     // "01-01-2025"
-    char time[TIME_SIZE + 1];                     // "20:00"
-    char owner_uid[UID_SIZE + 1];                 // Quem criou (ex: "123456")
+    char date[DATE_LENGTH + 1];                     // "01-01-2025"
+    char time[TIME_LENGTH + 1];                     // "20:00"
+    char owner_uid[UID_LENGTH + 1];                 // Quem criou (ex: "123456")
     
     int max_seats;                            // Lotação total
     int reserved_seats;                       // Quantos já reservaram (cache para rapidez)
@@ -99,8 +68,6 @@ typedef struct Event {
     // Próximo Evento na lista global
     struct Event *next;
 } Event;
-
-#define FILENAME_MAX_SIZE 24 // [cite: 259]
 
 // 4. Estado Global
 typedef struct {
@@ -126,7 +93,7 @@ typedef struct {
     int socket_fd;
     struct sockaddr_in client_addr;
     socklen_t addr_len;
-    char udp_data[MAX_UDP_BUFFER];
+    char udp_data[NET_BUFFER_SIZE];
 } Task;
 
 typedef struct {
@@ -179,6 +146,9 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     ERR_SOCKET_BIND,
     ERR_SOCKET_LISTEN,
     ERR_SOCKET_OPT,     // setsockopt
+    ERR_SOCKET_READ,
+    ERR_SOCKET_WRITE, // TODO NAO SEI SE OS QUERO AQUI, VERIFICAR SE USO TODAS AS MINHAS CONSTANTS
+    ERR_SOCKET_CLOSE,
     ERR_SELECT_FAIL,
     ERR_ACCEPT_FAIL,
     ERR_RECV_FAIL,
@@ -201,6 +171,7 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     ERR_DB_NOT_LOGGED,
     
     // Eventos
+    ERR_DB_EVENT_LIMIT, // Limite de eventos atingido
     ERR_DB_EVENT_NOT_FOUND,
     ERR_DB_EVENT_EXISTS,
     ERR_DB_EVENT_OWNER,   // Tentou fechar evento que não é dele
@@ -217,6 +188,8 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     ERR_FILE_WRITE,
     ERR_FILE_READ,
     ERR_FILE_SIZE,        // Ficheiro demasiado grande (>10MB)
+    ERR_FILE_RENAME,
+    ERR_FILE_CREATE, // TODO VER SE USO ISTO ALGURES
 
     // --- ERROS DE MEMÓRIA ---
     ERR_MALLOC_FAIL,
@@ -224,7 +197,16 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     // --- ERROS DE ARGUMENTOS / CONFIGURAÇÃO ---
     ERR_ARGS_USAGE,         // Erro genérico de utilização (flag desconhecida)
     ERR_ARGS_INVALID_PORT,  // Porta fora do range ou não numérica
-    ERR_ARGS_UNEXPECTED    // Argumentos "soltos" não esperados
+    ERR_ARGS_UNEXPECTED,    // Argumentos "soltos" não esperados
+
+        // Time related errors
+    ERR_INVALID_DATE_FORMAT,  // Formato errado (não é dd-mm-yyyy hh:mm)
+    ERR_INVALID_DAY,          // Dia fora do intervalo (ex: 32)
+    ERR_INVALID_MONTH,        // Mês fora do intervalo (ex: 13)
+    ERR_INVALID_YEAR,         // Ano inválido (ex: passado ou muito longe)
+    ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
+    ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
+    ERR_DATE_IN_PAST
 
 } ErrorCode; // TODO MUDAR NOME PRA SERVER ERROR CODE E CLIENT ERROR CODE ?
 
