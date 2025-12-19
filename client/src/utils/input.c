@@ -2,6 +2,16 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Captures and cleans user input from the standard input.
+ *
+ * This function displays a prompt, reads a line of text from stdin up to 
+ * MAX_COMMAND_SIZE, and removes the trailing newline character to 
+ * facilitate command parsing.
+ *
+ * @param input Pointer to the buffer where the user command will be stored.
+ * @return 0 on success, or ERR_INPUT if reading from stdin fails.
+ */
 int process_input(char *input) {
 
     size_t len;

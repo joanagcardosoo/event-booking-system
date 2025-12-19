@@ -2,6 +2,15 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Handles the validation and execution of the 'myevents' (or 'mye') command.
+ *
+ * This function ensures the command input matches the accepted keywords and
+ * then delegates the listing logic to the core myevents() function.
+ *
+ * @param input The full command string entered by the user.
+ * @return 0 on success, or ERR_TOO_MANY_ARGS if the input is malformed.
+ */
 int handle_myevents(const char *input) {
     if (strcmp(input, "myevents") != 0 && strcmp(input, "mye") != 0) 
         return ERR_TOO_MANY_ARGS; 
@@ -11,6 +20,18 @@ int handle_myevents(const char *input) {
     return myevents();
 }
 
+/**
+ * @brief Retrieves and lists all events created by the logged-in user via UDP.
+ *
+ * This function performs the following steps:
+ * 1. Checks local login status.
+ * 2. Sends the "LME UID password\n" request to the Event Server.
+ * 3. Parses the UDP response header ("RME status").
+ * 4. Iterates through the returned list of events (EIDs and states).
+ * 5. Displays each event and its current status to the user.
+ *
+ * @return 0 on success, or a specific error code (ERR_NOT_LOGGED_IN, ERR_WRONG_PASSWORD, etc.).
+ */
 int myevents() {
     char udp_message[21];
     char udp_response[NET_BUFFER_SIZE]; //todo mudar tamanho, tem que ser algo grande e meter no constants.h

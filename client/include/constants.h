@@ -24,16 +24,28 @@
 
 #include "../../common/common.h"
 
-#define MAX_COMMAND_SIZE 1024 //TODO ISTO É SO SIMBOLICO, DIZER ISSO em comentário
-#define MAX_INPUT_SSCANF 256 // TODO dzr q é simbolico
+// TODO dizer q isto é simbolico
+#define MAX_COMMAND_SIZE 1024 
 
+// TODO dizer q isto é simbolico
+#define MAX_INPUT_SSCANF 256 
+
+// UDP/TCP timeout seconds.
 #define TV_SEC 5
+
+
+ // UDP/TCP timeout microseconds.
 #define TV_USEC 0
 
-#define CHECK_FUTURE 1 // nao sei se é fixe ter isto so aqui como umn define TODO
+// Flag to trigger date validation against current system time.
+// nao sei se é fixe ter isto so aqui como umn define TODO
+#define CHECK_FUTURE 1 
 
+/**
+ * @brief Command codes returned by the command parser to the main loop.
+ */
 typedef enum {
-    CMD_EXIT = -1, // -1 so it does not clash with any error code
+    CMD_EXIT = -1, /**< Signal to terminate the application. // -1 so it does not clash with any error code */
     CMD_LOGIN,
     CMD_LOGOUT,
     CMD_UNREGISTER,
@@ -50,8 +62,12 @@ typedef enum {
     CMD_UNKNOWN
 } CommandCode;
 
+/**
+ * @brief Error codes used throughout the application for validation and networking.
+ * // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
+ */
 typedef enum {
-    NO_ERR = 0, // No error
+    NO_ERR = 0, /**< No error encountered */
     ERR_INPUT,
     ERR_TOO_FEW_ARGS,
     ERR_TOO_MANY_ARGS,
@@ -90,12 +106,12 @@ typedef enum {
     ERR_NO_EVENTS,
 
     // Time related errors
-    ERR_INVALID_DATE_FORMAT,  // Formato errado (não é dd-mm-yyyy hh:mm)
-    ERR_INVALID_DAY,          // Dia fora do intervalo (ex: 32)
-    ERR_INVALID_MONTH,        // Mês fora do intervalo (ex: 13)
-    ERR_INVALID_YEAR,         // Ano inválido (ex: passado ou muito longe)
-    ERR_INVALID_HOUR,         // Hora inválida (ex: 25:00)
-    ERR_INVALID_MINUTE,       // Minuto inválido (ex: 61)
+    ERR_INVALID_DATE_FORMAT,  /**< Wrong format (not dd-mm-yyyy hh:mm) */
+    ERR_INVALID_DAY,          /**< Day out of range (e.g., 32) */
+    ERR_INVALID_MONTH,        /**< Month out of range (e.g., 13) */
+    ERR_INVALID_YEAR,         /**< Invalid year (e.g., past or too far) */
+    ERR_INVALID_HOUR,         /**< Invalid hour (e.g., 25:00) */
+    ERR_INVALID_MINUTE,       /**< Invalid minute (e.g., 61) */
     ERR_DATE_IN_PAST,
     
     // Close related errors // TODO ISTO meter noutro sitio QD FOR REORGANIZAR
@@ -118,6 +134,6 @@ typedef enum {
 
     ERR_PROTO_SERVER_REPLY
 
-} ErrorCode; // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
+} ErrorCode; 
 
 #endif // __CONSTANTS_H__

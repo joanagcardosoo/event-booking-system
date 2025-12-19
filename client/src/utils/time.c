@@ -5,15 +5,21 @@
 // TODO METER NO COMMON.C
 
 /**
- * Verifica se um ano é bissexto.
- * Retorna 1 se for, 0 se não for. // TODO fazer docstrings no projeto todo e tudo em ingles
+ * @brief Checks if a given year is a leap year.
+ * * @param year The year to check.
+ * @return 1 if it is a leap year, 0 otherwise.
+ * // TODO fazer docstrings no projeto todo e tudo em ingles
  */
 int is_leap_year(int year) {
     return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
 }
 
 /**
- * Retorna o número de dias num mês específico de um ano.
+ * @brief Returns the number of days in a specific month of a given year.
+ * * Account for leap years when checking February.
+ * * @param month The month (1-12).
+ * @param year The year.
+ * @return The number of days in that month.
  */
 int get_days_in_month(int month, int year) {
     switch (month) {
@@ -27,10 +33,13 @@ int get_days_in_month(int month, int year) {
 }
 
 /**
- * Valida uma string de data e hora no formato "dd-mm-yyyy hh:mm".
- * Retorna 0 (SUCCESS) ou um código de erro específico.
- * * @param date_str: A parte da data (ex: "25-12-2025")
- * @param time_str: A parte da hora (ex: "14:30")
+ * @brief Validates a date and time string in "dd-mm-yyyy hh:mm" format.
+ * * Performs structural validation, component range checks, and optionally 
+ * verifies if the date is in the future relative to the current system time.
+ * * @param date_str The date part string (e.g., "25-12-2025").
+ * @param time_str The time part string (e.g., "14:30").
+ * @param check_future Flag to enable/disable checking if the date is in the past.
+ * @return 0 on success, or a specific error code (ERR_INVALID_DATE_FORMAT, ERR_INVALID_YEAR, etc.).
  */
 int validate_datetime(const char *date_str, const char *time_str, int check_future) {
     int dd, mm, yyyy, hh, min;

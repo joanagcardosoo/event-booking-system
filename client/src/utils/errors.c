@@ -3,7 +3,12 @@
 #include "../../include/globals.h"
 
 // ----------- UDP Errors -----------
-// MUDAR O TIPO DOS ERROR CODE DO ARGUMENTO PARA ERRORCODE 
+
+/**
+ * @brief Handles generic UDP networking errors.
+ * @param error_code The specific UDP error constant.
+ * // TODO: MUDAR O TIPO DOS ERROR CODE DO ARGUMENTO PARA ERRORCODE 
+ */
 void handle_udp_error(int error_code) {
     switch (error_code) {
         case ERR_UDP_SOCKET_CREATION:
@@ -33,6 +38,9 @@ void handle_udp_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'login' command.
+ */
 void handle_login_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -63,6 +71,9 @@ void handle_login_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'logout' command.
+ */
 void handle_logout_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -87,6 +98,9 @@ void handle_logout_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'myevents' command.
+ */
 void handle_myevents_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -114,6 +128,9 @@ void handle_myevents_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'myreservations' command.
+ */
 void handle_myreservations_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -141,6 +158,9 @@ void handle_myreservations_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'unregister' command.
+ */
 void handle_unregister_error(int error_code) {
     if (error_code >= ERR_UDP_SOCKET_CREATION && error_code <= ERR_UDP_RECVFROM)
         handle_udp_error(error_code);
@@ -167,7 +187,10 @@ void handle_unregister_error(int error_code) {
 
 // ----------- TCP Errors -----------
 
-// TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
+/**
+ * @brief Handles generic TCP networking errors.
+ * // TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
+ */
 void handle_tcp_error(int error_code) {
     switch (error_code) {
         case ERR_TCP_SOCKET_CREATION:
@@ -176,7 +199,7 @@ void handle_tcp_error(int error_code) {
         case ERR_TCP_SOCKET_OPTIONS:
             perror("Error: Unable to set TCP socket timeout option");
             break;
-        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error, talvez numa handle_connection_error
+        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error
         case ERR_TCP_INVALID_IP:
             printf("Error: The provided IP address is not valid.\n");
             break;
@@ -198,6 +221,9 @@ void handle_tcp_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'changePass' command.
+ */
 void handle_changePass_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
@@ -219,7 +245,7 @@ void handle_changePass_error(int error_code) {
                 printf("Error: The old password provided is incorrect.\n");
                 break;
             case ERR_UNKNOWN_UID:
-                printf("Error: Unknown User ID (Probably Serverside Problem TODO VER ESTE ERRO OQ POSSO ESCREVER AQUI).\n");
+                printf("Error: Unknown User ID (Probably Serverside Problem TODO VER ESTE ERRO).\n");
                 break;
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during changePass.\n");
@@ -234,6 +260,9 @@ void handle_changePass_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'create' command.
+ */
 void handle_create_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
@@ -267,7 +296,7 @@ void handle_create_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during create.\n");
                 break;
-            case ERR_CREATE_FAILED: // Response to server NOK
+            case ERR_CREATE_FAILED: 
                 printf("Error: Operation refused. Server could not authenticate User ID or Password.\n");
                 break;
             case ERR_PROTO_SERVER_REPLY:
@@ -280,6 +309,9 @@ void handle_create_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'close' command.
+ */
 void handle_close_error(int error_code) {  
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
@@ -294,25 +326,25 @@ void handle_close_error(int error_code) {
             case ERR_INVALID_EID:
                 printf("Error: Invalid EID format. EID must be 3 numeric digits between 001 and 999.\n");
                 break;
-            case ERR_NOT_LOGGED_IN: // (Local check ou resposta NLG)
+            case ERR_NOT_LOGGED_IN:
                 printf("Error: You must be logged in to close an event.\n");
                 break;
-            case ERR_UNKNOWN_EVENT: // Resposta NOE
+            case ERR_UNKNOWN_EVENT:
                 printf("Error: Event not found. The provided EID does not exist.\n");
                 break;
-            case ERR_EVENT_NOT_OWNER: // Resposta EOW
+            case ERR_EVENT_NOT_OWNER:
                 printf("Error: Permission denied. You are not the owner of this event.\n");
                 break;
-            case ERR_SOLD_OUT: // Resposta SLD
+            case ERR_SOLD_OUT:
                 printf("Error: Cannot close event that is already sold out.\n");
                 break;
-            case ERR_PAST_EVENT: // Resposta PST
-                printf("Error: Cannot close event that has already ended (Date in the past).\n");
+            case ERR_PAST_EVENT:
+                printf("Error: Cannot close event that has already ended.\n");
                 break;
-            case ERR_EVENT_ALREADY_CLOSED: // Resposta CLO
+            case ERR_EVENT_ALREADY_CLOSED:
                 printf("Error: Event is already closed.\n");
                 break;
-            case ERR_CLOSE_FAILED: // Response to server NOK
+            case ERR_CLOSE_FAILED:
                 printf("Error: Operation refused. Server could not authenticate User ID or Password.\n");
                 break;
             case ERR_UNKNOWN_SERVER_REPLY:
@@ -328,6 +360,9 @@ void handle_close_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'list' command.
+ */
 void handle_list_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
@@ -352,6 +387,9 @@ void handle_list_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'reserve' command.
+ */
 void handle_reserve_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
@@ -375,8 +413,7 @@ void handle_reserve_error(int error_code) {
             case ERR_WRONG_PASSWORD:
                 printf("Error: Wrong password.\n");
                 break;
-            case ERR_UNKNOWN_EVENT: // (NOK)
-                // O enunciado diz: "status is NOK if event EID is not active" ou "does not exist" TODO DESCOBRIR OQ ISTO É E ESCREVER O ERRO CONSOANTE ISTO
+            case ERR_UNKNOWN_EVENT:
                 printf("Error: Event not found or is not active.\n");
                 break;
             case ERR_EVENT_ALREADY_CLOSED:
@@ -401,10 +438,13 @@ void handle_reserve_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'show' command.
+ */
 void handle_show_error(int error_code) {
     if (error_code >= ERR_TCP_SOCKET_CREATION && error_code <= ERR_TCP_READ)
         handle_tcp_error(error_code);
-    if (error_code >= ERR_FILE_OPEN && error_code <= ERR_FILE_WRITE)
+    else if (error_code >= ERR_FILE_OPEN && error_code <= ERR_FILE_WRITE)
         handle_file_error(error_code);
     else {
         switch (error_code) {
@@ -435,11 +475,17 @@ void handle_show_error(int error_code) {
 
 // ----------- Other Errors -----------
 
+/**
+ * @brief Handles errors related to general connection issues.
+ */
 void handle_connection_error(int error_code) {
     // TODO, meter aqui os erros de conexao que podem acontecer tanto em TCP como em UDP
     printf("Error: Unknown connection error occurred.\n");
 }
 
+/**
+ * @brief Handles errors specific to the 'exit' command.
+ */
 void handle_exit_error(int error_code) {
     switch (error_code) {
         case ERR_LOGGED_IN:
@@ -454,12 +500,15 @@ void handle_exit_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles file system and memory errors.
+ */
 void handle_file_error(int error_code) {
     switch (error_code) {
         case ERR_FILE_OPEN:
             printf("Error: Unable to open the specified file.\n");
             break;
-        case ERR_FILE_CREATE: // TODO EM TODO O PROJETO, METER OS CASES DISTO PELA MESMA ORDEM QUE OS ERROS APARECEM NO CONSTANTS.H
+        case ERR_FILE_CREATE: // TODO EM TODO O PROJETO, METER OS CASES PELA MESMA ORDEM QUE NO CONSTANTS.H
             printf("Error: Unable to create the specified file.\n");
             break;
         case ERR_MEMORY_ALLOCATION:
@@ -483,18 +532,21 @@ void handle_file_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles date and time validation errors.
+ */
 void handle_time_error(int error_code) {
     switch (error_code) {
         case ERR_INVALID_DATE_FORMAT:
             printf("Error: Invalid date format. Please use: dd-mm-yyyy hh:mm\n");
             break;
         case ERR_INVALID_DAY:
-            printf("Error: Invalid day. Must be between 1 and the maximum days for the given month.\n");
+            printf("Error: Invalid day. Must be between 1 and the maximum days for the month.\n");
             break;
         case ERR_INVALID_MONTH:
             printf("Error: Invalid month. Must be between 01 and 12.\n");
             break;
-        case ERR_INVALID_YEAR: // TODO PERGUNTAR SE O MEU LIMITE É OOK E SE É OK TER ISTO NO ERROR
+        case ERR_INVALID_YEAR: // TODO PERGUNTAR SE O LIMITE É OK
             printf("Error: Invalid year. Must be between 1900 and 3000.\n");
             break;
         case ERR_INVALID_HOUR:
@@ -512,6 +564,9 @@ void handle_time_error(int error_code) {
     }
 }
 
+/**
+ * @brief Handles errors specific to the 'whoami' command.
+ */
 void handle_whoami_error(int error_code) {
     switch (error_code) {
         case ERR_TOO_MANY_ARGS:

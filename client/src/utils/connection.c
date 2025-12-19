@@ -2,6 +2,17 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Parses command-line arguments to load the server's IP and port.
+ *
+ * This function uses getopt to handle the -n (hostname) and -p (port) flags.
+ * It manages memory for the global ESIP and ensures default values are 
+ * applied if optional arguments are missing.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line argument strings.
+ * @return 0 on success.
+ */
 int load_address(int argc, char *argv[]) {
 
     int option;
@@ -49,6 +60,15 @@ int load_address(int argc, char *argv[]) {
     return 0;
 }
 
+/**
+ * @brief Resolves a hostname string into an IPv4 address.
+ *
+ * This function uses getaddrinfo to resolve a DNS name or IP string, 
+ * then converts it to a standard dotted-decimal format and stores it 
+ * in the global ESIP.
+ *
+ * @param hostname The string containing the server address or hostname.
+ */
 void resolve_hostname(const char *hostname) {
     // Estrutura de dados que contém toda a informacao sobre um endereco de rede
     struct addrinfo hints; 
@@ -84,6 +104,14 @@ void resolve_hostname(const char *hostname) {
     res = NULL;
 }
 
+/**
+ * @brief Converts a port string to an integer and validates its range.
+ *
+ * Uses strtol for robust conversion, checking for non-numeric characters 
+ * and ensuring the port falls within the valid range (1-65535).
+ *
+ * @param port_string The string containing the port number.
+ */
 void get_port(const char *port_string) {
     char *endptr;
     long port_val;
