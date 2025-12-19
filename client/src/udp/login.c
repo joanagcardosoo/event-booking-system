@@ -16,6 +16,8 @@ int handle_login(const char *input) {
     char password[PASS_LENGTH + 1];
     int status;
 
+    if (LOGGED_IN) return ERR_ALREADY_LOGGED_IN;
+
     // Parse input to extract UID and password
     status = parse_login(input, uid, password); // TODO VERIFICAR SE ELE  N ESTÁ JA LOGGED IN
     if (status) return status;

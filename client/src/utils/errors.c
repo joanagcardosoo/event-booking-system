@@ -58,6 +58,9 @@ void handle_login_error(int error_code) {
             case ERR_INVALID_PASS:
                 printf("Error: Invalid password format. Password must be 8 alphanumeric characters.\n");
                 break;
+            case ERR_ALREADY_LOGGED_IN:
+                printf("Error: You are already logged in. Please logout before logging in again.\n");
+                break;
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during login.\n");
                 break;
@@ -189,9 +192,8 @@ void handle_unregister_error(int error_code) {
 
 /**
  * @brief Handles generic TCP networking errors.
- * // TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
  */
-void handle_tcp_error(int error_code) {
+void handle_tcp_error(int error_code) { // TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
     switch (error_code) {
         case ERR_TCP_SOCKET_CREATION:
             perror("Error: Unable to create TCP socket");

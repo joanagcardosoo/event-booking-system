@@ -105,6 +105,9 @@ typedef enum {
     // List related errors
     ERR_NO_EVENTS,
 
+    // Login related errors
+    ERR_ALREADY_LOGGED_IN,
+
     // Time related errors
     ERR_INVALID_DATE_FORMAT,  /**< Wrong format (not dd-mm-yyyy hh:mm) */
     ERR_INVALID_DAY,          /**< Day out of range (e.g., 32) */
