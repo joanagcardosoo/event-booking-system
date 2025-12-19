@@ -7,13 +7,13 @@ ServerState server_state = {0};     // Base de Dados (Listas)
 pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Trinco da BD
 volatile sig_atomic_t stop_server = 0;
 
-int main(int argc, char *argv[]) { // TODO FAZER COM Q ELE DEVOLVA ERR SE A REQUEST FOR ERRADA
+int main(int argc, char *argv[]) {
 
     int status = NO_ERR;
 
     // Inicializar Sinais e Estado  // TODO NS SE QUERO METER SIGNALS DPS DO LOAD ARGUMENTS
     signal(SIGINT, handle_sig);
-    signal(SIGPIPE, SIG_IGN); // IMPORTANTE: Ignorar SIGPIPE para não crashar se um cliente cair
+    signal(SIGPIPE, SIG_IGN);
 
     status = load_arguments(argc, argv);
     if (status) {

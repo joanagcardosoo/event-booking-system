@@ -141,6 +141,8 @@ int perform_cls_logic(int fd, CloseArgs *args) {
 
     pthread_mutex_unlock(&state_lock);
 
+    save_state();
+
     send_tcp_response(fd, response);
 
     return status;

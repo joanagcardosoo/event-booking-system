@@ -18,6 +18,7 @@
 #include <fcntl.h>
 #include <sys/sendfile.h>
 #include <ctype.h> 
+#include <dirent.h>
 
 #include "../../common/common.h"
 

@@ -120,6 +120,9 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
     sprintf(response, "RCE OK %s\n", ev->eid);
 
     pthread_mutex_unlock(&state_lock);
+
+    save_state();
+
     send_tcp_response(fd, response);
 
     return 0;

@@ -62,7 +62,6 @@ int handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  * @param uid User identifier extracted from the request.
  * @param password Password extracted from the request.
  */
-// TODO QUANDO O SERVER MORRE É SUPOSTO ELE DAR LOGOUT A TODA A GENTE ?
 void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
 
     // Protect shared server state (users list)
@@ -75,17 +74,16 @@ void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char 
         user = db_create_user(uid, password); 
         user->logged_in = 1;
         pthread_mutex_unlock(&state_lock);
+        save_state();
         send_udp_response(udp_fd, addr, len, "RLI REG\n");
         return;
     }
 
     // Case 2: User exists and password is correct
     else if (strcmp(user->password, password) == 0) {
-        if ( user->logged_in ) {
-            // n devia lidar c isto? TODO
-        }
         user->logged_in = 1;
         pthread_mutex_unlock(&state_lock);
+        save_state();
         send_udp_response(udp_fd, addr, len, "RLI OK\n");
         return;
     }

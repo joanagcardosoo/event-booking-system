@@ -88,6 +88,7 @@ void unregister(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, 
             db_delete_user(uid); // ou ent o delete user podia só receber um USER e assim n tinha de fazer o loop de novo ithink TODO
 
             pthread_mutex_unlock(&state_lock);
+            save_state();
             send_udp_response(udp_fd, addr, len, "RUR OK\n"); // tudo bem
             return;
         } else {

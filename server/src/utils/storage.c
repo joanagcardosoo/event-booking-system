@@ -136,8 +136,11 @@ int load_state() {
     FILE *fp = fopen("server_state.dat", "rb");
 
 
-    // TODO NESTE CASO LIMPAR O EVENT_FILES
-    if (!fp) return ERR_FILE_OPEN; // Isto não é necessariamente um erro, porém pode ser tratado no errors.c TODO MUDAR ISTO SE QUISER
+    // If the file does not exist, start with empty state
+    if (!fp) {
+        clear_event_files_dir();
+        return ERR_FILE_OPEN; // Isto não é necessariamente um erro, porém pode ser tratado no errors.c TODO MUDAR ISTO SE QUISER
+    }
 
     // 1. Ler Contadores
     if (fread(&server_state.num_users, sizeof(int), 1, fp) != 1) {
@@ -270,7 +273,7 @@ int load_state() {
 
         add_event_to_list(new_event);
     }
-    
+
     fclose(fp);
 
     return 0;
@@ -316,4 +319,25 @@ void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA 
     }
     server_state.events_head = NULL;
     server_state.num_events = 0;
+}
+
+/**
+ * @brief Deletes all files within the event_files directory.
+ */
+void clear_event_files_dir() {
+    struct dirent *entry;
+    DIR *dp = opendir("event_files");
+
+    if (dp == NULL) return;
+
+    while ((entry = readdir(dp))) {
+        char path[512];
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+
+        snprintf(path, sizeof(path), "event_files/%s", entry->d_name);
+        unlink(path); // Apaga o ficheiro
+    }
+
+    closedir(dp);
+    
 }

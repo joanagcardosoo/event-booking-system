@@ -132,7 +132,8 @@ int perform_rid_logic(int fd, ReserveArgs *args) {
 
     pthread_mutex_unlock(&state_lock);
 
-    // Envia resposta TCP
+    save_state();
+
     send_tcp_response(fd, response);
 
     return status;

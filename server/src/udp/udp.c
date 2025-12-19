@@ -38,9 +38,9 @@ void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_
     pthread_mutex_lock(&udp_write_mutex);
     
     if (sendto(udp_socket, message, strlen(message), 0, (struct sockaddr *)client_addr, addr_len) < 0)
-        perror("[UDP] Failed to send response");
+        perror("[UDP] Failed to send response"); // TODO ERROR HANDLING
     else if (settings.verbose_mode) 
-        printf("[UDP Sent] %s", message);
+        printf("[UDP Sent] %s\n", message);
     
     pthread_mutex_unlock(&udp_write_mutex);
 }
@@ -78,9 +78,8 @@ int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t a
     // 1. Parsing mais robusto que o sscanf
     // Queremos ler 3 chars e garantir que são seguidos de espaço ou \0 ou \n
     if (strlen(buffer) < 3) {
+        log_udp_request(client_addr, buffer, NULL);
         send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
-        if (settings.verbose_mode)
-            printf("[UDP] Comando inválido recebido: %s\n", buffer);
         return -1; // TODO TRATAR DE ISTO COM ERRORS
     }
 
@@ -91,8 +90,7 @@ int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t a
     // Verificar se o 4º caracter é separador (evita confundir LINUX com LIN)
     char fourth = buffer[3];
     if (fourth != ' ' && fourth != '\0' && fourth != '\n' && fourth != '\r') {
-        if (settings.verbose_mode)
-            printf("[UDP] Comando inválido recebido: %s\n", code);
+        log_udp_request(client_addr, buffer, NULL);
         send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
         return -1; // TODO TRATAR DE ISTO COM ERRORS
     }
@@ -108,12 +106,32 @@ int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t a
         case CMD_LME: return(handle_lme(udp_fd, client_addr, addr_len, buffer)); 
         case CMD_LMR: return(handle_lmr(udp_fd, client_addr, addr_len, buffer)); 
         default:
-            // Resposta obrigatória para o cliente não ficar pendurado
+            log_udp_request(client_addr, code, NULL);
             send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
-            if (settings.verbose_mode)
-                printf("[UDP] Comando desconhecido: %s\n", code); // TODO TRATAR DE ISTO COM ERRORS, MAS SÓ DAR RETURN DPS DE ENVIAR MSG AO SERVER
             return -1; // RETORNAR ERRO TODO
     }
+}
+
+/**
+ * @brief Logs details of an incoming UDP request to standard output.
+ *
+ * This helper function is used when the server is running in verbose mode.
+ * It extracts the client's IP address and port from the socket structure
+ * and prints a formatted log message containing the command type and UID.
+ *
+ * If verbose mode is disabled, the function returns immediately.
+ *
+ * @param addr Pointer to the client's socket address structure.
+ * @param command The command string received (e.g., "LIN", "LOU").
+ * @param uid The User ID associated with the request (or NULL if not applicable).
+ */
+void log_udp_request(struct sockaddr_in *addr, const char *command, const char *uid) {
+    if (!settings.verbose_mode) return;
+
+    char ip_str[INET_ADDRSTRLEN];
+    inet_ntop(AF_INET, &(addr->sin_addr), ip_str, INET_ADDRSTRLEN);
+
+    printf("[REQUEST UDP] %s from %s:%d | UID: %s\n", command, ip_str, ntohs(addr->sin_port), uid ? uid : "N/A");
 }
 
 /**

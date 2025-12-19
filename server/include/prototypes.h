@@ -21,6 +21,7 @@ void add_reservation_to_user(User *user, Reservation *res);
 int load_state();
 int save_state();
 void clean_server_state();
+void clear_event_files_dir();
 
 // --- event_loop.c ---
 void run_server_loop();
@@ -124,11 +125,6 @@ void handle_load_arguments_error(ErrorCode code);
 void handle_setup_server_error(ErrorCode code);
 void handle_udp_error(ErrorCode code);
 void handle_tcp_error(ErrorCode code);
-void handle_create_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA DO CREATE TIPO NO CPS PRO CHANGE PASSWORD
-void handle_time_error(ErrorCode code);
-void handle_cps_error(ErrorCode code); 
-void handle_close_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA DO CLOSE TIPO NO CPS PRO CHANGE PASSWORD
-void handle_reserve_error(ErrorCode code);
 
 // Datetime utils
 int is_leap_year(int year);

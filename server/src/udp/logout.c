@@ -78,6 +78,7 @@ void logout(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char
         if ( user->logged_in ) {
             user->logged_in = 0;
             pthread_mutex_unlock(&state_lock);
+            save_state();
             send_udp_response(udp_fd, addr, len, "RLO OK\n"); // tudo bem
             return;
         } else {

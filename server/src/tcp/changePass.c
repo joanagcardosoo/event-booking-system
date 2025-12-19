@@ -90,6 +90,8 @@ int perform_cps_logic(int fd, ChangePassArgs *args) {
     // DAR OS RETURNS E OS UNLOCK LOGO TODO
     pthread_mutex_unlock(&state_lock);
 
+    save_state();
+
     send_tcp_response(fd, response);
 
     return status;
