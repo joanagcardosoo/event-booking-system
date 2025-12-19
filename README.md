@@ -65,9 +65,9 @@ This generates two executables:
 | myevents / mye     | UDP      | Lists all events owned by the user.             |
 | myreservations / myr| UDP      | Lists all active ticket reservations.           |
 | create             | TCP      | Creates a new event with a file upload.         |
-| list / ls          | TCP      | Lists all available events in the system.       |
-| show / sed         | TCP      | Fetches event details and downloads the file.   |
-| reserve / rid      | TCP      | Books a specific number of seats for an event.  |
+| list               | TCP      | Lists all available events in the system.       |
+| show               | TCP      | Fetches event details and downloads the file.   |
+| reserve            | TCP      | Books a specific number of seats for an event.  |
 | close              | TCP      | Manually closes an event (owner-restricted).    |
 
 ---
