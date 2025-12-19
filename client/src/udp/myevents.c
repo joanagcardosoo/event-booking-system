@@ -70,11 +70,3 @@ int myevents() {
 
     return 0;
 }
-
-const char* state_to_string(const char *state_code) {
-    if (strcmp(state_code, "0") == 0) return "EXPIRED (Date has passed)";
-    if (strcmp(state_code, "1") == 0) return "OPEN (Accepting reservations)";
-    if (strcmp(state_code, "2") == 0) return "SOLD OUT (Full capacity)";
-    if (strcmp(state_code, "3") == 0) return "CLOSED (Manually closed by owner)";
-    return "UNKNOWN STATUS";  // Meter estas strings todas num messages.c/h TODO
-}

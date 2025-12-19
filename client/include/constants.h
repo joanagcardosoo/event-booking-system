@@ -15,6 +15,9 @@
 #include <time.h>
 #include <sys/time.h>
 #include <dirent.h>
+#include <sys/stat.h>  // Para mkdir
+#include <sys/types.h> // Para mkdir
+#include <unistd.h>    // Para access
 //TODO meter estes includes no common.h se forem comuns client/server
 // TODO VER QUAIS SAO NECESSARIOS AQUI
 
@@ -70,6 +73,7 @@ typedef enum {
 
     // TCP related errors
     ERR_TCP_SOCKET_CREATION,
+    ERR_TCP_SOCKET_OPTIONS,
     ERR_TCP_INVALID_IP,
     ERR_TCP_INET_PTON,
     ERR_TCP_CONNECTION,
@@ -81,6 +85,9 @@ typedef enum {
     ERR_INVALID_EVENT_FNAME,
     ERR_INVALID_NUM_ATENDEES,
     ERR_CREATE_FAILED,
+
+    // List related errors
+    ERR_NO_EVENTS,
 
     // Time related errors
     ERR_INVALID_DATE_FORMAT,  // Formato errado (não é dd-mm-yyyy hh:mm)

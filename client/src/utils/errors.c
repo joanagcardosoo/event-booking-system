@@ -173,6 +173,9 @@ void handle_tcp_error(int error_code) {
         case ERR_TCP_SOCKET_CREATION:
             perror("Error: Unable to create TCP socket");
             break;
+        case ERR_TCP_SOCKET_OPTIONS:
+            perror("Error: Unable to set TCP socket timeout option");
+            break;
         // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error, talvez numa handle_connection_error
         case ERR_TCP_INVALID_IP:
             printf("Error: The provided IP address is not valid.\n");
@@ -336,6 +339,9 @@ void handle_list_error(int error_code) {
             case ERR_TOO_MANY_ARGS:
                 printf("Error: 'list' command does not take any arguments.\n");
                 break;
+            case ERR_NO_EVENTS:
+                printf("There are no events available at the moment.\n");
+                break;
             case ERR_PROTO_SERVER_REPLY:
                 printf("Error: Protocol syntax error in server reply during list.\n");
                 break;
@@ -410,6 +416,9 @@ void handle_show_error(int error_code) {
                 break;
             case ERR_INVALID_EID:
                 printf("Error: Invalid EID format. EID must be 3 numeric digits between 001 and 999.\n");
+                break;
+            case ERR_UNKNOWN_EVENT:
+                printf("Error: Event not found. The provided EID does not exist.\n");
                 break;
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during show.\n");

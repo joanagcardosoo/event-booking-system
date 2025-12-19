@@ -26,7 +26,7 @@
 #define EVENT_MAX_ATTENDEES 999
 #define EID_LENGTH 3 // TODO REORGANIZAR ESTES DEFINES E METER LOS NUMA ORDEM BONITA
 #define FNAME_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_." // ALPHANUMERIC + '-','_','.' TODO VER SE QUEREMOS
-#define MAX_FSIZE_LENGTH 8 //digits
+#define MAX_FSIZE_LENGTH 8 //digits // TODO VER PQ Q EU TENHO ISTO E OUTRO IGUAL EM CIMA q diz 24
 
 // --- BUFFERS DE REDE ---
 // Devem ser iguais no Cliente e no Servidor para evitar truncagem (UDP) 

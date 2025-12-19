@@ -11,6 +11,7 @@ int send_tcp_bytes(int fd, const char *buffer, size_t len);
 //int read_tcp_socket(int fd, char *buffer, size_t size); TODO TIRAR QD TESTAR O READ UNTIL
 int read_until(int fd, char *buffer, size_t size, const char *delimiters);
 int download_file_from_socket(int fd, const char *filename, long fsize);
+void get_unique_filepath(const char *fname, char *output_path, size_t max_len);
 
 //changepassword.c
 int handle_changePass(const char *input);
@@ -56,7 +57,6 @@ int unregister();
 //myevents.c
 int handle_myevents(const char *input);
 int myevents();
-const char* state_to_string(const char *state_code);
 
 //myreservations.c
 int handle_myreservations(const char *input);
@@ -107,6 +107,7 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
 int parse_close(const char *input,  char *eid_out);
 int parse_reserve(const char *input, char *eid_out, int *seats_out); // PARA ESTE FILE TODO, VERIFICAR Q AS FUNCS ESTAO NA MESMA ORDEM Q NO ACTUALLLY FICHEIRO, VER ISTO PRO PROTOTYPES.H INTEIRO
 int parse_show(const char *input, char *eid_out);
+const char* state_to_string(const char *state_code); 
 
 //signals.c
 void handle_sig(int sig);

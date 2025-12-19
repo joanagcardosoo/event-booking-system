@@ -64,7 +64,7 @@ int close_event(const char* eid) {
 
     // Parse Response 
 
-// First token: Command Code ("RCL" or "ERR")
+    // First token: Command Code ("RCL" or "ERR")
     char *token = strtok(response, " \n");
     if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
 

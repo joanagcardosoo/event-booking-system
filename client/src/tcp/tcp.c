@@ -2,45 +2,56 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Establishes a TCP connection to a specific server.
+ *
+ * This function creates a socket (IPv4, Stream), parses the IP address,
+ * and attempts to connect to the specified port.
+ *
+ * @param server_ip String containing the server's IPv4 address.
+ * @param server_port The port number to connect to.
+ * @param fd_out Pointer to an integer where the resulting socket descriptor will be stored.
+ * @return 0 on success, or an error code (ERR_TCP_SOCKET_CREATION, ERR_TCP_INVALID_IP, etc.).
+ */
 int connect_to_server(const char *server_ip, int server_port, int *fd_out) {
     int fd;
     struct sockaddr_in server_addr;
     int convert_status;
+    struct timeval timeout;
 
-    // Criação do socket TCP
-    //    AF_INET: Família de endereços (IPv4)
-    //    SOCK_STREAM: Tipo de socket (Stream, para TCP)
+    // Create TCP socket
+    // AF_INET: IPv4 address family
+    // SOCK_STREAM: Stream socket type (TCP)
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return ERR_TCP_SOCKET_CREATION;
 
-    // TODO ver se queremos fzr  o timeout, NAO É NECESSARIO SEGUNDO O BRANQUINHO, É OK USAR MAS N E OBRIGATORIO E A CONECXAO DEVE SE FECHAR SE FOR PERDIDA
-    /*    // Configuração do tempo de timeout para recepção
+    // Configure server address structure
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(server_port); 
+    
+    // Convert IP string to binary representation
+    convert_status = inet_pton(AF_INET, server_ip, &server_addr.sin_addr);
+    if (convert_status == 0) {
+        // Invalid IP string format
+        close(fd);
+        return ERR_TCP_INVALID_IP;
+    } 
+    else if (convert_status == -1) {
+        // Other inet_pton error
+        close(fd);
+        return ERR_TCP_INET_PTON;
+    }
+
     timeout.tv_sec = TV_SEC;
     timeout.tv_usec = TV_USEC;
     if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0) {
         close(fd);
         return ERR_TCP_SOCKET_OPTIONS;
-    }*/
-    
-    // Configuração do endereço do servidor
-    memset(&server_addr, 0, sizeof(server_addr));
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(server_port); 
-    convert_status = inet_pton(AF_INET, server_ip, &server_addr.sin_addr);
-    if (convert_status == 0) {
-        // Se a string não é um IP válido retorna 0
-        close(fd);
-        return ERR_TCP_INVALID_IP;
-    } 
-    else if (convert_status == -1) {
-        // Em caso de outro erro do inet_pton
-        close(fd);
-        return ERR_TCP_INET_PTON;
     }
 
-    // HANDSHAKE TCP
-    // Conexão ao servidor
-    // // O programa vai PARAR aqui até o servidor responder ou dar timeout. (deviamos fazer handling de tempo como no udp? TODO)
+    // TCP Handshake / Connection
+    // Blocks until connection is established or fails
     if (connect(fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0) {
         close(fd);
         return ERR_TCP_CONNECTION;
@@ -51,6 +62,17 @@ int connect_to_server(const char *server_ip, int server_port, int *fd_out) {
     return 0; 
 }
 
+/**
+ * @brief Sends a specific amount of data via a TCP socket.
+ *
+ * Loops until all bytes are written to ensure the entire buffer is sent,
+ * handling partial writes that may occur in TCP.
+ *
+ * @param fd The socket file descriptor.
+ * @param buffer Pointer to the data to be sent.
+ * @param len Number of bytes to send.
+ * @return 0 on success, or ERR_TCP_WRITE on failure.
+ */
 int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     size_t total_written = 0;
 
@@ -65,9 +87,17 @@ int send_tcp_bytes(int fd, const char *buffer, size_t len) {
 }
 
 /**
- * Lê do socket byte-a-byte até encontrar um dos delimitadores.
- * @param delimiters: String com os caracteres de paragem (ex: "\n" ou " \n")
- * @return 0 em sucesso, ou um código de erro.
+ * @brief Reads from a socket byte-by-byte until a delimiter is found.
+ *
+ * This function skips initial leading delimiters (useful for cleaning up 
+ * server protocol issues) and then reads until it encounters one of the 
+ * specified delimiter characters or the buffer is full.
+ *
+ * @param fd The socket file descriptor.
+ * @param buffer Buffer to store the read string.
+ * @param size Maximum size of the buffer.
+ * @param delimiters String containing the stop characters (e.g., "\n" or " \n").
+ * @return 0 on success, or ERR_TCP_READ on failure/EOF.
  */
 int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
     size_t bytes_read = 0;
@@ -75,27 +105,28 @@ int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
     char c;
     ssize_t res;
 
-    // IGNORAR ESPAÇOS INICIAIS (Skip leading delimiters) // TODO VERIFICAR ISTO, SE ESTA BEM, SE QUERO MESMO FZR ASSIM OU SE HA OUTRA MANEIRA. Mas sque é msm erro do server do prof de mandar estes espaços a mais qd n devia
+    // Skip leading delimiters (Handling potential extra spaces sent by server)
     while (TRUE) {
         res = read(fd, &c, 1);
-        if (res <= 0) return ERR_TCP_READ; // Erro ou EOF logo no início
+        if (res <= 0) return ERR_TCP_READ; // Error or EOF immediately
 
-        // Se NÃO for um delimitador (ex: encontrou a primeira letra), começamos!
+        // If it is NOT a delimiter (found the first real character), start storing
         if (strchr(delimiters, c) == NULL) {
-            buffer[bytes_read] = c; // Guarda a primeira letra
+            buffer[bytes_read] = c; 
             bytes_read++;
-            break; // Sai do loop de "saltar espaços"
+            break; // Exit the "skip" loop
         }
-        // Se for um delimitador (espaço extra), continua a ler o próximo byte...
+        // If it is a delimiter, continue reading to skip it...
     }
 
+    // Read the rest of the message until the next delimiter
     while (bytes_read < size - 1) {
         res = read(fd, &c, 1);
 
-        if (res == 0) break; // EOF (Ligação fechada)
+        if (res == 0) break; // EOF (Connection closed)
         if (res < 0) return ERR_TCP_READ;
 
-        // Verifica se o caracter lido 'c' está na lista de 'delimiters'
+        // Check if the read character is in the delimiters list
         if (strchr(delimiters, c) != NULL) break;
 
         buffer[bytes_read] = c;
@@ -103,48 +134,110 @@ int read_until(int fd, char *buffer, size_t size, const char *delimiters) {
     }
 
     buffer[bytes_read] = '\0';
-    return 0; // Sucesso
+    return 0; 
 }
 
 /**
- * Lê 'fsize' bytes do socket 'fd' e guarda-os no ficheiro 'fname'.
- * Retorna 0 em sucesso, ou um código de erro.
+ * @brief Downloads a binary file from the socket and saves it to disk.
+ *
+ * Reads exactly 'fsize' bytes from the socket and writes them to the
+ * specified filename. If the file already exists, it is overwritten.
+ *
+ * @param fd The socket file descriptor.
+ * @param fname The name of the file to save locally.
+ * @param fsize The total number of bytes to expect from the server.
+ * @return 0 on success, or an error code (ERR_FILE_CREATE, ERR_TCP_READ, etc.).
  */
 int download_file_from_socket(int fd, const char *fname, long fsize) {
-    // TODO QUERO SO DEIXAR SOBREESCREVER FICHEIROS JA EXISTENTES? PERGUNTAR AO BRANQUINHO
-    FILE *file = fopen(fname, "wb"); // wb = Overwrite/Create
+    char unique_path[512];
+    
+    // Generate unique path inside "event_files/"
+    get_unique_filepath(fname, unique_path, sizeof(unique_path));
+    
+    // Notify user where the file is actually being saved
+    if (strcmp(fname, unique_path) != 0) {
+        printf("\nSaving file as: %s\n", unique_path); 
+    }
+
+    // Open file in binary write mode (Overwrites existing files)
+    FILE *file = fopen(unique_path, "wb"); 
     if (!file) return ERR_FILE_CREATE;
-    // TODO VER SE POSSO DAR DONWLOAD PRA UMA PASTA ESPECIFICA NO MEU PROJETO para n ter lixo na pasta do projeto
-    char buffer[4096]; // TODO meter em constante e ver o tamanho que quero
+
+    char buffer[TCP_CHUNK_SIZE];
     long bytes_received = 0;
     ssize_t n_read;
 
     while (bytes_received < fsize) {
-        // Calcula quanto falta ler para não ler a mais do que o ficheiro
+        // Calculate remaining bytes to avoid reading past the expected size
         long bytes_to_read = fsize - bytes_received;
         if (bytes_to_read > (long)sizeof(buffer))
             bytes_to_read = sizeof(buffer);
 
-        // Lê do socket
+        // Read chunk from socket
         n_read = read(fd, buffer, bytes_to_read);
         
         if (n_read <= 0) {
-            // Erro de rede ou servidor fechou prematuramente
+            // Network error or premature EOF
             fclose(file);
-            remove(fname); // Apaga o ficheiro corrompido/incompleto
+            remove(unique_path); // Delete the incomplete/corrupted file
             return ERR_TCP_READ; 
         }
 
-        // Escreve no disco
+        // Write chunk to disk
         if (fwrite(buffer, 1, n_read, file) != (size_t)n_read) {
             fclose(file);
-            remove(fname); // Apaga o ficheiro incompleto
-            return ERR_FILE_WRITE; // Se o disco estiver cheio, por exemplo
+            remove(unique_path); 
+            return ERR_FILE_WRITE; 
         }
         
         bytes_received += n_read;
     }
     
     fclose(file);
-    return 0; // Sucesso
+    return 0; 
+}
+
+/**
+ * @brief Helper function to generate a unique file path in 'event_files' directory.
+ *
+ * Checks if the directory exists (creates it if not). Then checks if the file
+ * already exists. If it does, appends (1), (2), etc. to the filename until
+ * a unique name is found.
+ *
+ * @param fname The original filename received from server.
+ * @param output_path Buffer to store the resulting full path.
+ * @param max_len Size of the output buffer.
+ */
+void get_unique_filepath(const char *fname, char *output_path, size_t max_len) {
+    const char *dir = "event_files";
+    char base_name[256] = {0};
+    char extension[64] = {0};
+    int counter = 1;
+
+    // Create directory if it doesn't exist
+    struct stat st = {0};
+    if (stat(dir, &st) == -1) {
+        mkdir(dir, 0700); // Read/Write/Execute for owner
+    }
+
+    // Parse filename (separate name and extension)
+    const char *dot = strrchr(fname, '.');
+    if (dot) {
+        size_t name_len = dot - fname;
+        if (name_len > sizeof(base_name) - 1) name_len = sizeof(base_name) - 1;
+        strncpy(base_name, fname, name_len);
+        strncpy(extension, dot, sizeof(extension) - 1);
+    } else {
+        strncpy(base_name, fname, sizeof(base_name) - 1);
+    }
+
+    // Construct initial path: event_files/filename.ext
+    snprintf(output_path, max_len, "%s/%s%s", dir, base_name, extension);
+
+    // Check for collision and increment counter if necessary
+    while (access(output_path, F_OK) == 0) {
+        // File exists, try: event_files/filename(N).ext
+        snprintf(output_path, max_len, "%s/%s(%d)%s", dir, base_name, counter, extension);
+        counter++;
+    }
 }

@@ -69,7 +69,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     fseek(file, 0, SEEK_SET);
 
     // Validate file size (Limit: 10MB)
-    if (fsize > MAX_FSIZE_LENGTH) {
+    if (fsize > EVENT_FILE_MAX_SIZE) {
         fclose(file);
         return ERR_FILE_TOO_BIG; 
     }

@@ -12,6 +12,16 @@ int handle_exit(const char *input) {
 int exit_application() {
     if (LOGGED_IN)
         return ERR_LOGGED_IN;
+
+    if (ESIP != NULL || strcmp(ESIP, DEFAULT_IP) != 0) {
+        free(ESIP);
+        ESIP = NULL;
+    }
+    
+    if (res != NULL) {
+        freeaddrinfo(res);
+        res = NULL;
+    }
     
     return CMD_EXIT;
 }
