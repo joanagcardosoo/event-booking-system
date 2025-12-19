@@ -6,6 +6,8 @@
 int handle_lst(int fd) {
     // Não há argumentos para ler no LST, apenas o comando.
 
+    log_tcp_request(fd, "LST", NULL);
+
     pthread_mutex_lock(&state_lock);
 
     // CASO 1: Sem eventos criados -> NOK [cite: 209]
@@ -43,15 +45,10 @@ int handle_lst(int fd) {
 
         curr = curr->next;
     }
-
-    // Terminar com newline [cite: 215]
     send_tcp_response(fd, "\n");
 
     pthread_mutex_unlock(&state_lock);
-
-    if (settings.verbose_mode)
-        printf("[TCP] List of events sent to client.\n");
-
+    
     return 0;
 }
 

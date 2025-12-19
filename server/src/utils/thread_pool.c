@@ -30,24 +30,12 @@ void *worker_thread(void *arg) {
         if (task.type == JOB_UDP) {
             status = process_udp_request(settings.udp_socket, &task.client_addr, task.addr_len, task.udp_data); 
             if (status) handle_udp_error(status); // TODO FAZER ERROR HANDLING AQUI
-            
-            if (settings.verbose_mode) {
-                char ip_str[INET_ADDRSTRLEN];
-                inet_ntop(AF_INET, &(task.client_addr.sin_addr), ip_str, INET_ADDRSTRLEN); // INET_NTOP não é thread-safe
-
-                printf("[Thread] Processed UDP Task from %s:%d.\n", ip_str, ntohs(task.client_addr.sin_port));
-            }
         }
         else if (task.type == JOB_TCP) {
             status = process_tcp_request(task.socket_fd); // TODO ACHO Q É AQUI Q LIDO COM OS ERROS NO STATUS
             if (status) handle_tcp_error(status); // TODO FAZER ERROR HANDLING AQUI
 
             close(task.socket_fd);
-            
-            if (settings.verbose_mode) {
-                printf("[Thread] Processed TCP Task on socket %d.\n", task.socket_fd);
-                printf("[Thread] Closed TCP Client %d.\n", task.socket_fd);
-                }
         }
     }
     return NULL; // TODO PORQUE ????
@@ -67,10 +55,6 @@ int init_thread_pool(int num_threads) {
             return ERR_THREAD_CREATE;
         }
     }
-
-    // 3. Sucesso
-    if (settings.verbose_mode) 
-        printf("[System] Thread Pool initialized with %d threads.\n", num_threads);
 
     return 0;
 }

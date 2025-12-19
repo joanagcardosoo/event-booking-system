@@ -25,9 +25,12 @@ int handle_lmr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
 
     // Parse and validate UID and password from request buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
+        log_udp_request(addr, "LMR", NULL);
         send_udp_response(udp_fd, addr, len, "RMR ERR\n"); 
         return ERR_PROTO_FORMAT; //return ERR_PROTO_FORMAT; TODO
     }
+
+    log_udp_request(addr, "LMR", uid);
 
     // Delegate core logic to myreservations()
     return myreservations(udp_fd, addr, len, uid, password);

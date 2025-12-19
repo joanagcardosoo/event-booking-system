@@ -35,8 +35,6 @@ int read_validate_cls(int fd, CloseArgs *args) {
 
     // UID must be a numeric string with fixed length
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
-        if (settings.verbose_mode)
-            printf("[CLS] Invalid UID format: %s\n", args->uid);
         return ERR_PROTO_FORMAT;
     }
 
@@ -48,8 +46,6 @@ int read_validate_cls(int fd, CloseArgs *args) {
 
     // EID must be a numeric identifier with fixed length
     if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) {
-        if (settings.verbose_mode)
-            printf("[CLS] Invalid EID format: %s\n", args->eid);
         return ERR_PROTO_FORMAT;
     }
 
@@ -145,10 +141,6 @@ int perform_cls_logic(int fd, CloseArgs *args) {
 
     pthread_mutex_unlock(&state_lock);
 
-    if (settings.verbose_mode && status == NO_ERR)
-        printf("[CLOSE] Event closed successfully: EID %s (User %s)\n",
-               args->eid, args->uid);
-
     send_tcp_response(fd, response);
 
     return status;
@@ -177,6 +169,8 @@ int handle_cls(int fd) {
         send_tcp_response(fd, "ERR\n");
         return status;
     }
+
+    log_tcp_request(fd, "CLS", args.uid);
 
     return perform_cls_logic(fd, &args);
 }

@@ -34,6 +34,7 @@ int send_tcp_response(int client_fd, const char *message);
 int read_until(int fd, char *buffer, int size, char *delimiters);
 int receive_and_save_file(int socket_fd, char *filename, int file_size);
 int process_tcp_request(int client_fd); // TODO PORQUE QUE ESTE RETORNA INT E O DO UDP RETORNA VOID
+void log_tcp_request(int fd, const char *command, const char *uid);
 CommandCode get_tcp_command(const char *code_str);
 
 // --- create.c ---
@@ -66,6 +67,7 @@ int handle_rid(int fd);
 // --- udp.c ---
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
 int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer);
+void log_udp_request(struct sockaddr_in *addr, const char *command, const char *uid);
 CommandCode get_udp_command(const char *code_str);
 
 
@@ -109,7 +111,7 @@ int db_delete_user(char *uid);
 
 // Events
 Event* db_find_event(char *eid);
-Event* db_create_event(char *title, char *desc_file, char *date, char *time, char *owner_uid, int max_seats);
+Event* db_create_event(char *title, char *desc_file, char *original_fname, char *date, char *time, char *owner_uid, int max_seats);
 // Reservations
 int db_add_reservation(Event *event, User *user, int num_seats);
 

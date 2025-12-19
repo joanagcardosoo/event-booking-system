@@ -26,9 +26,12 @@ int handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
 
     // Parse and validate UID and password from the received buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
+        log_udp_request(addr, "LIN", NULL);
         send_udp_response(udp_fd, addr, len, "RLI ERR\n"); 
         return -1; // TODO definir erros
     }
+
+    log_udp_request(addr, "LIN", uid);
 
     // Delegate authentication and registration logic
     login(udp_fd, addr, len, uid, password);  

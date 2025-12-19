@@ -26,9 +26,12 @@ int handle_lou(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
 
     // Parse and validate UID and password from the received buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
+        log_udp_request(addr, "LOU", NULL);
         send_udp_response(udp_fd, addr, len, "RLO ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
         return -1; // TODO definir erros
     }
+
+    log_udp_request(addr, "LOU", uid);
 
     // Delegate logout logic
     logout(udp_fd, addr, len, uid, password);  

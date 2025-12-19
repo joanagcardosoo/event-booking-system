@@ -25,9 +25,12 @@ int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
 
     // Parse and validate UID and password from request buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
+        log_udp_request(addr, "UNR", NULL);
         send_udp_response(udp_fd, addr, len, "RUR ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
         return -1;
     }
+
+    log_udp_request(addr, "UNR", uid);
 
     // Delegate core logic to unregister()
     unregister(udp_fd, addr, len, uid, password);  

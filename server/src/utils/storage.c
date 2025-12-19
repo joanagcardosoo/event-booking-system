@@ -120,9 +120,6 @@ int save_state() {
         curr_event = curr_event->next;
     }
 
-    if (settings.verbose_mode)
-        printf("[Storage] State saved successfully. Users: %d, Events: %d\n", server_state.num_users, server_state.num_events);
-
     fclose(fp);
     pthread_mutex_unlock(&state_lock); // Destrancar no fim
     
@@ -273,10 +270,7 @@ int load_state() {
 
         add_event_to_list(new_event);
     }
-
-    if (settings.verbose_mode)
-        printf("[Storage] Loaded %d users and %d events from storage file.\n", server_state.num_users, server_state.num_events);
-
+    
     fclose(fp);
 
     return 0;

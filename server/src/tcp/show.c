@@ -7,11 +7,9 @@ int read_validate_sed(int fd, ShowArgs *args) {
     // Protocolo: SED EID\n
     if (read_until(fd, args->eid, sizeof(args->eid), " \n") <= 0) return ERR_SOCKET_READ;
 
-    if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) {
-        if (settings.verbose_mode) printf("[SED] Invalid EID format: %s\n", args->eid);
-        return ERR_PROTO_FORMAT;
-    }
-    return NO_ERR;
+    if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) return ERR_PROTO_FORMAT;
+
+    return 0;
 }
 
 int perform_sed_logic(int fd, ShowArgs *args) {
@@ -26,6 +24,7 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     char date[DATE_LENGTH + 1];
     char time[TIME_LENGTH + 1];
     char fname[EVENT_FNAME_LENGTH + 1];
+    char original_fname[EVENT_FNAME_LENGTH + 1];
     int max_seats;
     int reserved;
 
@@ -45,6 +44,7 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     strcpy(date, ev->date);
     strcpy(time, ev->time);
     strcpy(fname, ev->description_filename);
+    strcpy(original_fname, ev->original_filename);
     max_seats = ev->max_seats;
     reserved = ev->reserved_seats;
 
@@ -75,7 +75,7 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     // Protocolo: RSE OK UID title date time max reserved Fname Fsize data
     // Nota: Deixar espaço " " no fim para separar o Fsize dos dados binários
     snprintf(header, sizeof(header), "RSE OK %s %s %s %s %d %d %s %ld ", 
-             uid, title, date, time, max_seats, reserved, fname, st.st_size);
+             uid, title, date, time, max_seats, reserved, original_fname, st.st_size);
 
     if (send_tcp_response(fd, header) < 0) {
         close(file_fd);
@@ -103,18 +103,8 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     }
 
     // Validação final (Opcional, mas boa para debug)
-    if (remain > 0) {
-        if (settings.verbose_mode) 
-            printf("[SED] Error: Incomplete transfer. Remaining: %ld bytes\n", remain);
-        // Não enviamos mensagem de erro porque o header "OK" já seguiu.
-        // O cliente vai notar pelo tamanho recebido.
-    } else {
-        // Enviar \n final (Opcional no protocolo binário, mas comum)
-        send_tcp_response(fd, "\n");
-        
-        if (settings.verbose_mode)
-            printf("[SED] Sent '%s' (%ld bytes) for EID %s\n", fname, st.st_size, args->eid);
-    }
+    if (remain > 0) printf("[SED] Error: Incomplete transfer. Remaining: %ld bytes\n", remain);
+    else send_tcp_response(fd, "\n");
 
     close(file_fd);
     return 0;
@@ -128,5 +118,8 @@ int handle_sed(int fd) {
         send_tcp_response(fd, "ERR\n");
         return status;
     }
+
+    log_tcp_request(fd, "SED", NULL);
+
     return perform_sed_logic(fd, &args);
 }

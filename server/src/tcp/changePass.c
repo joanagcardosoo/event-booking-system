@@ -29,7 +29,6 @@ int read_validate_cps(int fd, ChangePassArgs *args) {
     if (read_until(fd, args->new_pass, sizeof(args->new_pass), "\n") <= 0) return ERR_SOCKET_READ;
 
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
-        if (settings.verbose_mode) printf("[CPS] Invalid UID format: %s\n", args->uid);
         return ERR_PROTO_FORMAT;
     }
 
@@ -91,9 +90,6 @@ int perform_cps_logic(int fd, ChangePassArgs *args) {
     // DAR OS RETURNS E OS UNLOCK LOGO TODO
     pthread_mutex_unlock(&state_lock);
 
-    if (settings.verbose_mode && status == NO_ERR)
-        printf("[TCP] Password changed for user %s\n", args->uid);
-
     send_tcp_response(fd, response);
 
     return status;
@@ -121,6 +117,8 @@ int handle_cps(int fd) {
         send_tcp_response(fd, "ERR\n");
         return status;
     }
+
+    log_tcp_request(fd, "CPS", args.uid);
 
     return perform_cps_logic(fd, &args);
 }

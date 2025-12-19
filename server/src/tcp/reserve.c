@@ -26,7 +26,6 @@ int read_validate_rid(int fd, ReserveArgs *args) {
 
     // A. UID (6 digitos)
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
-        if (settings.verbose_mode) printf("[RID] Invalid UID format: %s\n", args->uid);
         return ERR_PROTO_FORMAT;
     }
 
@@ -38,7 +37,6 @@ int read_validate_rid(int fd, ReserveArgs *args) {
 
     // C. EID (3 digitos)
     if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) {
-        if (settings.verbose_mode) printf("[RID] Invalid EID format: %s\n", args->eid);
         return ERR_PROTO_FORMAT;
     }
 
@@ -46,10 +44,7 @@ int read_validate_rid(int fd, ReserveArgs *args) {
     // Primeiro verificamos se é numérico
     if (strspn(seats_str, NUMERIC) != strlen(seats_str)) return ERR_PROTO_FORMAT;
     args->seats = atoi(seats_str);
-    if (args->seats < 1 || args->seats > 999) {
-        if (settings.verbose_mode) printf("[RID] Invalid seat number: %d\n", args->seats);
-        return ERR_PROTO_FORMAT;
-    }
+    if (args->seats < 1 || args->seats > 999) return ERR_PROTO_FORMAT;
 
     return NO_ERR;
 }
@@ -139,10 +134,6 @@ int perform_rid_logic(int fd, ReserveArgs *args) {
 
     // Envia resposta TCP
     send_tcp_response(fd, response);
-    
-    if (settings.verbose_mode && status == NO_ERR) {
-        printf("[RESERVE] User %s reserved %d seats for event %s\n", args->uid, args->seats, args->eid);
-    }
 
     return status;
 }
@@ -160,6 +151,8 @@ int handle_rid(int fd) {
         send_tcp_response(fd, "ERR\n");
         return status;
     }
+
+    log_tcp_request(fd, "RID", args.uid);
 
     // FASE 2: Lógica
     return perform_rid_logic(fd, &args);

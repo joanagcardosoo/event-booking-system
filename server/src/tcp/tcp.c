@@ -30,7 +30,7 @@ int send_tcp_response(int client_fd, const char *message) {
         ptr += bytes_written;
     }
     
-    if (settings.verbose_mode) printf("[TCP Sent] %s", message);
+    if (settings.verbose_mode) printf("[TCP Sent] %s\n", message);
     
     return 0;
 }
@@ -89,43 +89,6 @@ int read_until(int fd, char *buffer, int size, char *delimiters) {
     }
 }
 
-/*  nao uso TODO ter a certeza que é ok no show usar so o sendfile
-int tcp_send_file_safe(int socket_fd, char *filename) {
-    struct stat st;
-    
-    // 1. Verificar se ficheiro existe e tamanho
-    if (stat(filename, &st) < 0) {
-        perror("[File] Stat failed");
-        return -1; // Ficheiro não existe
-    }
-
-    if (st.st_size > EVENT_FILE_MAX_SIZE) {
-        printf("[Security] File on disk is too big to send (%ld bytes)\n", st.st_size);
-        return -2; // Erro de tamanho
-    }
-
-    int file_fd = open(filename, O_RDONLY);
-    if (file_fd < 0) return -1;
-
-    // 2. Enviar Cabeçalho (Protocolo: "R... size data")
-    // Opcional: depende do teu enunciado se tens de mandar o tamanho antes
-    char header[64];
-    sprintf(header, "R_SHOW OK %ld\n", st.st_size);
-    send_tcp_response(socket_fd, header);
-
-    // 3. Enviar o Ficheiro
-    // Em Linux, sendfile() copia do disco direto para a rede (Zero Copy). É muito rápido.
-    // Se não quiseres usar sendfile, tens de fazer loop de read/write.
-    ssize_t sent_bytes = sendfile(socket_fd, file_fd, NULL, st.st_size);
-    
-    if (sent_bytes != st.st_size) {
-        perror("[TCP] Sendfile incomplete");
-    }
-
-    close(file_fd);
-    return 0;
-}*/
-
 // --- NOVA FUNÇÃO AUXILIAR: LER SOCKET E GRAVAR NO DISCO ---
 // Retorna 0 em sucesso, -1 em erro // TODO VERIFICAR ISTO Q FOI O CHAT Q FEZ
 int receive_and_save_file(int socket_fd, char *filename, int file_size) {
@@ -172,9 +135,6 @@ int receive_and_save_file(int socket_fd, char *filename, int file_size) {
     }
 
     fclose(fp);
-    if (settings.verbose_mode) 
-        printf("[File] Saved %s (%d bytes)\n", filename, file_size);
-        
     return 0;
 }
 
@@ -209,12 +169,30 @@ int process_tcp_request(int client_fd) {
         case CMD_SED: return handle_sed(client_fd);
         case CMD_RID: return handle_rid(client_fd);
         case CMD_CPS: return handle_cps(client_fd);
+        case CMD_UNKNOWN:
         default:
+            log_tcp_request(client_fd, command_buf, NULL);
             send_tcp_response(client_fd, "ERR\n");
-            if (settings.verbose_mode)
-                printf("[TCP] Unknown command received: %s\n", command_buf);
-            return -1; // TODO TORNAR ISTO NUM ERRO
+            return -1; // ERRO DE COMANDO DESCONHECIDO
     }
+}
+
+void log_tcp_request(int fd, const char *command, const char *uid) {
+    if (!settings.verbose_mode) return;
+
+    struct sockaddr_in addr;
+    socklen_t len = sizeof(addr);
+    
+    // Obter IP e Porto do socket conectado
+    if (getpeername(fd, (struct sockaddr *)&addr, &len) == -1) {
+        printf("[REQUEST TCP] %s | UID: %s | (Unknown Peer)\n", command, uid ? uid : "N/A");
+        return;
+    }
+
+    char ip_str[INET_ADDRSTRLEN];
+    inet_ntop(AF_INET, &addr.sin_addr, ip_str, sizeof(ip_str));
+
+    printf("[REQUEST TCP] %s from %s:%d | UID: %s\n", command, ip_str, ntohs(addr.sin_port), uid ? uid : "N/A"); // N/A usado para comandos sem UID (tipo LST)
 }
 
 // --- MAPPER DE COMANDOS ---

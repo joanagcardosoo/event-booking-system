@@ -11,11 +11,6 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
     // Max FD inicial
     settings.max_fd = (settings.udp_socket > settings.tcp_socket) ? settings.udp_socket : settings.tcp_socket;
 
-    // Mensagem de arranque (Só verbose, ou sempre? O enunciado diz que server deve imprimir msg a dizer que está pronto?)
-    // Se não diz, manter no verbose é seguro. TODO
-    if (settings.verbose_mode)
-        printf("[Main] Server ready and waiting for connections...\n");
-
     while (!stop_server) {
         settings.temp_fds = settings.read_fds;
 
@@ -69,17 +64,9 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
             int new_fd = accept(settings.tcp_socket, (struct sockaddr *)&client_addr, &addr_len);
             
             if (new_fd >= 0) {
-                if (settings.verbose_mode) 
-                    printf("[Main] Accepted TCP Client: %d\n", new_fd);
-
-                if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) {
-                    close(new_fd); 
-                    if (settings.verbose_mode) 
-                        printf("[Main] Dropped TCP Client %d (Queue Full)\n", new_fd);
-                }
-            } else {
-                perror("[Main] Accept error"); // TODO METER ISTO NO ERRORS.C
-            }
+                if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) close(new_fd);
+            } else perror("[Main] Accept error"); // TODO METER ISTO NO ERRORS.C
+            
         }
     }
 }   

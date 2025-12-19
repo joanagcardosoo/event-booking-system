@@ -26,25 +26,20 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
     int max_seats = atoi(seats_str);
     int file_len  = atoi(fsize_str);
 
+    log_tcp_request(fd, "CRE", uid);
+
     // --- 2. VALIDAÇÃO DE FORMATO ---
     if (strlen(uid) != UID_LENGTH || strspn(uid, NUMERIC) != UID_LENGTH) {
-        if (settings.verbose_mode)
-            printf("[CRE] Invalid UID format: %s\n", uid);
         send_tcp_response(fd, "ERR\n");
         return ERR_PROTO_FORMAT;
     }
 
     if (strlen(pass) != PASS_LENGTH || strspn(pass, ALPHANUMERIC) != PASS_LENGTH) {
-        if (settings.verbose_mode)
-            printf("[CRE] Invalid password format\n");
         send_tcp_response(fd, "ERR\n");
         return ERR_PROTO_FORMAT;
     }
 
     if (max_seats <= 0 || file_len < 0) {
-        if (settings.verbose_mode)
-            printf("[CRE] Invalid numeric values (Seats: %d, Size: %d)\n",
-                   max_seats, file_len);
         send_tcp_response(fd, "ERR\n");
         return ERR_PROTO_FORMAT;
     }
@@ -100,7 +95,7 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
     snprintf(final_filename, sizeof(final_filename),
              "event_%03d%s", next_id, ext);
 
-    Event *ev = db_create_event(name, final_filename, date, time, uid, max_seats);
+    Event *ev = db_create_event(name, final_filename, fname, date, time, uid, max_seats);
     // NAO SEI COMO DAR ERROR HANDLING DISTO TODO
     if (!ev) {
         unlink(temp_filepath);
@@ -126,9 +121,6 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
 
     pthread_mutex_unlock(&state_lock);
     send_tcp_response(fd, response);
-
-    if (settings.verbose_mode)
-        printf("[TCP] Event created: %s (%s)\n", ev->eid, ev->title);
 
     return 0;
 }

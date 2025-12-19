@@ -44,11 +44,6 @@ int load_arguments(int argc, char *argv[]) {
     // Verificação de argumentos extra (lixo no fim do comando)
     if (optind < argc) return ERR_ARGS_UNEXPECTED;
 
-    if (settings.verbose_mode) {
-        printf("[Config] Server Port: %d\n", settings.ESport);
-        printf("[Config] Verbose Mode: %s\n", settings.verbose_mode ? "ON" : "OFF");
-    }
-
     return 0;
 }
 
@@ -78,11 +73,6 @@ int setup_server(int port) {
         return ERR_THREAD_CREATE; 
     }
 
-    // Logging informativo
-    if (settings.verbose_mode)
-        printf("[System] Detected %ld CPU cores.\n", num_cores);
-        
-
     // D. Iniciar a Pool
     status = init_thread_pool(num_threads);
     if (status) {
@@ -90,10 +80,6 @@ int setup_server(int port) {
         close(settings.udp_socket);
         return status;
     }
-
-
-    if (settings.verbose_mode) 
-        printf("[Setup] Server setup complete.\n");
 
     return 0;
 }
@@ -133,9 +119,6 @@ int setup_tcp(int port) {
         return ERR_SOCKET_LISTEN;
     }
 
-    if (settings.verbose_mode) 
-        printf("[TCP] Server listening on port %d (fd=%d)\n", port, settings.tcp_socket);
-    
     return 0;
 }
 
@@ -160,8 +143,5 @@ int setup_udp(int port) {
         return ERR_SOCKET_BIND;
     }
 
-    if (settings.verbose_mode)
-        printf("[UDP] Server listening on port %d (fd=%d)\n", port, settings.udp_socket);
-    
     return 0;
 }

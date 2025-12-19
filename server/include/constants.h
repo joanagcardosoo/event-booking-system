@@ -62,6 +62,8 @@ typedef struct Event {
     char title[EVENT_NAME_LENGTH + 1];                   // Nome curto (ex: "Concerto")
     char description_filename[EVENT_FNAME_LENGTH + 1]; // Nome do ficheiro no disco (ex: "poster.jpg")
     
+    char original_filename[EVENT_FNAME_LENGTH + 1]; // Nome original do ficheiro (ex: "my_concert_poster.jpg")
+
     char date[DATE_LENGTH + 1];                     // "01-01-2025"
     char time[TIME_LENGTH + 1];                     // "20:00"
     char owner_uid[UID_LENGTH + 1];                 // Quem criou (ex: "123456")

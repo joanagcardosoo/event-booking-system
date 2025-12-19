@@ -87,7 +87,7 @@ Event* db_find_event(char *eid) {
 
 // Cria um novo evento e adiciona ao fim da lista
 // NOTA: Removi o argumento 'duration' porque não existe no protocolo CRE
-Event* db_create_event(char *title, char *desc_file, char *date, char *time, char *owner_uid, int max_seats) {
+Event* db_create_event(char *title, char *desc_file, char *original_fname, char *date, char *time, char *owner_uid, int max_seats) {
     
     // 1. Verificar Limite do Protocolo (Max 999 eventos)
     if (server_state.num_events >= 999) {
@@ -109,17 +109,17 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
 
     // 3. Copiar Strings usando as novas CONSTANTES (constants.h)
     
-// 3. Copiar Strings (CORRIGIDO PARA A TUA STRUCT COM +1)
-    
     // Title
-    // Copiamos até EVENT_NAME_LENGTH caracteres. 
-    // Como a struct tem EVENT_NAME_LENGTH + 1, o terminador fica no índice EVENT_NAME_LENGTH.
     strncpy(new_event->title, title, EVENT_NAME_LENGTH);
     new_event->title[EVENT_NAME_LENGTH] = '\0'; // Posição 10 (segura, pois array tem 11)
 
     // Filename
     strncpy(new_event->description_filename, desc_file, EVENT_FNAME_LENGTH);
     new_event->description_filename[EVENT_FNAME_LENGTH] = '\0'; // Posição 24
+
+    // Original Filename
+    strncpy(new_event->original_filename, original_fname, EVENT_FNAME_LENGTH);
+    new_event->original_filename[EVENT_FNAME_LENGTH] = '\0';
 
     // Date
     strncpy(new_event->date, date, DATE_LENGTH);

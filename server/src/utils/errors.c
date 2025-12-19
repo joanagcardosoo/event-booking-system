@@ -63,9 +63,6 @@ void handle_setup_server_error(ErrorCode code) {
 
 // 2. Trata erros específicos da Lógica do Create (DB, Auth, Files)
 void handle_create_error(ErrorCode error_code) {
-    // Estes são erros de lógica, usamos printf para logar no servidor
-    if (!settings.verbose_mode) return; 
-
     switch (error_code) {
         // --- Erros de Protocolo/Formato ---
         case ERR_PROTO_FORMAT:
@@ -148,7 +145,6 @@ void handle_tcp_error(ErrorCode error_code) {
         switch (error_code) {
             case ERR_SOCKET_READ:
                 if (errno != 0) perror("[TCP] Error reading from socket");
-                else if (settings.verbose_mode) printf("[TCP] Client closed connection (EOF).\n");
                 break;
             case ERR_SOCKET_WRITE:
                 perror("[TCP] Error writing to socket");
