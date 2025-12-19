@@ -2,147 +2,181 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-
+/**
+ * @brief Reads and validates the arguments of the Close Event (CLS) TCP command.
+ *
+ * This function is responsible for parsing the CLS request directly from
+ * the TCP byte stream. The expected command format is:
+ *
+ *   CLS UID password EID\n
+ *
+ * The function performs strict protocol validation on each argument in
+ * order to ensure that malformed requests are rejected as early as possible.
+ *
+ * Validation rules enforced:
+ * - UID must contain exactly UID_LENGTH numeric characters.
+ * - Password must contain exactly PASS_LENGTH alphanumeric characters.
+ * - EID must be a numeric identifier with exactly EID_LENGTH digits.
+ *
+ * No business logic is performed at this stage.
+ *
+ * @param fd TCP socket file descriptor.
+ * @param args Pointer to a CloseArgs structure to store parsed values.
+ * @return NO_ERR on success, or an error code (ERR_SOCKET_READ, ERR_PROTO_FORMAT).
+ */
 // --- 2. PARSING E VALIDAÇÃO ---
 int read_validate_cls(int fd, CloseArgs *args) {
-    // Leitura sequencial do TCP stream
-    // CLS UID password EID\n
+    // Sequential parsing of the TCP stream according to the CLS protocol
+    // Expected format: CLS UID password EID\n
     
     if (read_until(fd, args->uid, sizeof(args->uid), " ") <= 0) return ERR_SOCKET_READ;
     if (read_until(fd, args->pass, sizeof(args->pass), " ") <= 0) return ERR_SOCKET_READ;
-    
-    // O EID é o último, termina com \n
     if (read_until(fd, args->eid, sizeof(args->eid), "\n") <= 0) return ERR_SOCKET_READ;
 
-    // --- Validações de Formato (Sanity Checks) ---
-
-    // A. UID (6 digitos)
+    // UID must be a numeric string with fixed length
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
-        if (settings.verbose_mode) printf("[CLS] Invalid UID format: %s\n", args->uid);
+        if (settings.verbose_mode)
+            printf("[CLS] Invalid UID format: %s\n", args->uid);
         return ERR_PROTO_FORMAT;
     }
 
-    // B. Password (8 alfanuméricos)
+    // Password must be alphanumeric and have fixed length
     if (strlen(args->pass) != PASS_LENGTH) return ERR_PROTO_FORMAT;
-    for (int i=0; i<PASS_LENGTH; i++) {
+    for (int i = 0; i < PASS_LENGTH; i++) {
         if (!isalnum(args->pass[i])) return ERR_PROTO_FORMAT;
     }
 
-    // C. EID (3 digitos)
-    // O enunciado diz "EID is a 3-digit number from 001 till 999" [cite: 191]
+    // EID must be a numeric identifier with fixed length
     if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) {
-        if (settings.verbose_mode) printf("[CLS] Invalid EID format: %s\n", args->eid);
+        if (settings.verbose_mode)
+            printf("[CLS] Invalid EID format: %s\n", args->eid);
         return ERR_PROTO_FORMAT;
     }
 
     return NO_ERR;
 }
 
-
+/**
+ * @brief Executes the business logic associated with the Close Event (CLS) command.
+ *
+ * This function enforces all semantic and protocol constraints required
+ * to close an event:
+ *
+ * 1. Validates user existence.
+ * 2. Checks whether the user is logged in.
+ * 3. Validates user password.
+ * 4. Verifies that the event exists.
+ * 5. Confirms event ownership by the requesting user.
+ * 6. Ensures the event is not already closed.
+ * 7. Validates that the event has not already occurred.
+ * 8. Ensures the event is not sold out.
+ *
+ * If all checks succeed, the event is marked as closed and the state is
+ * updated atomically under a mutex.
+ *
+ * A protocol-compliant response ("RCL ...") is always sent back to the client.
+ *
+ * @param fd TCP socket file descriptor.
+ * @param args Pointer to a validated CloseArgs structure.
+ * @return NO_ERR on success, or a specific close-event error code.
+ */
 // --- 3. LÓGICA DE NEGÓCIO ---
 int perform_cls_logic(int fd, CloseArgs *args) {
     char response[64];
     int status = NO_ERR;
 
+    // Protect shared server state (users and events lists)
     pthread_mutex_lock(&state_lock);
 
     User *u = db_find_user(args->uid);
-    Event *ev = db_find_event(args->eid); // Assumindo que tens esta função auxiliar
+    Event *ev = db_find_event(args->eid);
 
-    // 1. Validar Utilizador e Login
+    // --- User and authentication validation ---
     if (!u) {
-        // Enunciado: "NOK if the user UID does not exist" [cite: 199]
         strcpy(response, "RCL NOK\n");
         status = ERR_CLS_USER_ERR;
     }
     else if (!u->logged_in) {
-        // Enunciado: "NLG if the user was not logged in" [cite: 200]
         strcpy(response, "RCL NLG\n");
         status = ERR_CLS_NOT_LOGGED;
     }
     else if (strcmp(u->password, args->pass) != 0) {
-        // Enunciado: "NOK if password is incorrect" [cite: 199]
         strcpy(response, "RCL NOK\n");
         status = ERR_CLS_USER_ERR;
     }
-    
-    // 2. Validar Existência do Evento
+
+    // --- Event existence and ownership validation ---
     else if (!ev) {
-        // Enunciado: "NOE if the event EID does not exist" [cite: 201]
         strcpy(response, "RCL NOE\n");
         status = ERR_CLS_EVENT_NOT_FOUND;
     }
-
-    // 3. Validar Propriedade (Ownership)
     else if (strcmp(ev->owner_uid, args->uid) != 0) {
-        // Enunciado: "EOW if the event is not created by user UID" [cite: 202]
         strcpy(response, "RCL EOW\n");
         status = ERR_CLS_NOT_OWNER;
     }
 
-    // 4. Validar se JÁ estava fechado
+    // --- Event state validation ---
     else if (ev->closed) {
-        // Enunciado: "CLO if the event was previously closed" [cite: 204]
         strcpy(response, "RCL CLO\n");
         status = ERR_CLS_ALREADY_CLOSED;
     }
-    
-    // 5. Validar se data já passou
     else {
-        // Precisamos converter as strings da struct Event para int para usar o check
         int dd, mm, yyyy, hh, min;
         sscanf(ev->date, "%d-%d-%d", &dd, &mm, &yyyy);
         sscanf(ev->time, "%d:%d", &hh, &min);
 
-        // check_future retorna ERR_DATE_IN_PAST se já passou
+        // Check if the event date is already in the past
         if (check_date_is_future(dd, mm, yyyy, hh, min) == ERR_DATE_IN_PAST) {
-            // Enunciado: "PST if the event was already in the past" [cite: 203]
             strcpy(response, "RCL PST\n");
             status = ERR_CLS_DATE_PAST;
         }
-        
-        // 6. Validar Lotação Esgotada
+        // Check if the event is already sold out
         else if (ev->reserved_seats >= ev->max_seats) {
-             // Enunciado: "SLD if event is already sold out" [cite: 202]
-             strcpy(response, "RCL SLD\n");
-             status = ERR_CLS_SOLD_OUT;
-             // Nota: O enunciado diz que se estiver sold out retornamos SLD.
-             // Não deixa explícito se o fechamos ou não. Geralmente, SLD é um estado "final" implícito.
+            strcpy(response, "RCL SLD\n");
+            status = ERR_CLS_SOLD_OUT;
         }
-        
-        // 7. SUCESSO: Fechar o Evento
+        // All conditions satisfied: close the event
         else {
-            // Enunciado: "OK if event ... could be successfully closed" [cite: 198]
-            ev->closed = 1; // Atualiza a flag na struct
+            ev->closed = 1;
             strcpy(response, "RCL OK\n");
             status = NO_ERR;
         }
     }
 
     pthread_mutex_unlock(&state_lock);
-    
-    if (settings.verbose_mode && status == NO_ERR)
-        printf("[CLOSE] Event closed successfully: EID %s (User %s)\n", args->eid, args->uid);
 
-    // Envia resposta TCP
+    if (settings.verbose_mode && status == NO_ERR)
+        printf("[CLOSE] Event closed successfully: EID %s (User %s)\n",
+               args->eid, args->uid);
+
     send_tcp_response(fd, response);
 
     return status;
 }
 
-
+/**
+ * @brief Main handler for the Close Event (CLS) TCP command.
+ *
+ * This function coordinates the execution of the CLS command by:
+ * 1. Parsing and validating all protocol arguments.
+ * 2. Executing the corresponding business logic if parsing succeeds.
+ *
+ * If a protocol error is detected during parsing, a generic "ERR"
+ * response is sent to the client, as required by the specification.
+ *
+ * @param fd TCP socket file descriptor.
+ * @return NO_ERR on success, or an error code propagated from lower layers.
+ */
 // --- 4. HANDLER PRINCIPAL ---
 int handle_cls(int fd) {
     CloseArgs args;
     int status;
 
-    // FASE 1: Parser
     status = read_validate_cls(fd, &args);
     if (status != NO_ERR) {
         send_tcp_response(fd, "ERR\n");
         return status;
     }
 
-    // FASE 2: Lógica
     return perform_cls_logic(fd, &args);
 }
