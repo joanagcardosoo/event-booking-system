@@ -8,7 +8,7 @@ int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
     char password[PASS_LENGTH + 1];
 
     if (parse_uid_pass(buffer, uid, password) != 0) {
-        send_udp_response(udp_fd, addr, len, "RLO ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
+        send_udp_response(udp_fd, addr, len, "RUR ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
         return -1;
     }
 

@@ -120,6 +120,29 @@ void handle_tcp_error(ErrorCode error_code) {
         
         handle_create_error(error_code); // MUDAR NOME PRA SIGLA DO CREATE TODO
     }
+
+    else if (error_code == ERR_CLS_EVENT_NOT_FOUND ||
+             error_code == ERR_CLS_NOT_OWNER ||
+             error_code == ERR_CLS_SOLD_OUT ||
+             error_code == ERR_CLS_ALREADY_CLOSED ||
+             error_code == ERR_CLS_DATE_PAST ||
+             error_code == ERR_CLS_USER_ERR ||
+             error_code == ERR_CLS_NOT_LOGGED) {
+
+        handle_close_error(error_code);
+    }
+
+    else if (error_code == ERR_RID_NLG ||
+             error_code == ERR_RID_WRP ||
+             error_code == ERR_RID_NOK ||
+             error_code == ERR_RID_CLS ||
+             error_code == ERR_RID_SLD ||
+             error_code == ERR_RID_PST ||
+             error_code == ERR_RID_REJ) {
+
+        handle_reserve_error(error_code);
+    }
+
     // C. Erros de Sistema Críticos (Geralmente negativos ou Socket/Malloc)
     else {
         switch (error_code) {
@@ -219,6 +242,35 @@ void handle_close_error(ErrorCode error_code) {
             break;
         default:
             printf("[Close] Unknown error occurred (%d).\n", error_code);
+            break;
+    }
+}
+
+void handle_reserve_error(ErrorCode error_code) {
+    switch (error_code) {
+        case ERR_RID_NLG:
+            printf("[Reserve] Failed: User not logged in (sent NLG).\n");
+            break;
+        case ERR_RID_WRP:
+            printf("[Reserve] Failed: Wrong password (sent WRP).\n");
+            break;
+        case ERR_RID_NOK:
+            printf("[Reserve] Failed: Event not active or does not exist (sent NOK).\n");
+            break;
+        case ERR_RID_CLS:
+            printf("[Reserve] Failed: Event is closed (sent CLS).\n");
+            break;
+        case ERR_RID_SLD:
+            printf("[Reserve] Failed: Event is sold out (sent SLD).\n");
+            break;
+        case ERR_RID_PST:
+            printf("[Reserve] Failed: Event date has passed (sent PST).\n");
+            break;
+        case ERR_RID_REJ:
+            printf("[Reserve] Failed: Not enough seats available (sent REJ).\n");
+            break;
+        default:
+            printf("[Reserve] Unknown error occurred (%d).\n", error_code);
             break;
     }
 }

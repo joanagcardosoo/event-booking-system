@@ -27,27 +27,32 @@
 // --- REDE ---
 #define MAX_TASK_QUEUE 100
 
-
-#define MAX_PAYLOAD_SIZE (10 * 1024 * 1024) // 10MB TODO VERIFICAR SE É ISTO OU O 1000*1000*10
-
 // --- ESTRUTURAS DE DADOS (DATABASE - LISTAS LIGADAS) ---
 
-// 1. Utilizador (Nó da Lista)
+// 1. Reserva (Nó da Lista dentro do Evento)
+
+typedef struct Reservation {
+    char uid[UID_LENGTH + 1];
+    char eid[EID_LENGTH + 1];
+
+    int num_seats;
+    char timestamp[RESERVATION_DATETIME_LENGTH]; // TODO MUDAR ISTO PRA CONSTANTE DD-MM-YYYY HH:MM:SS
+    
+    struct Reservation *next; // Ponteiro para a próxima reserva
+} Reservation;
+
+// 2. Utilizador (Nó da Lista)
 
 typedef struct User {
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
     int logged_in;
+
+    Reservation *reservations_head; // LIFO
+    int num_reservations;
+
     struct User *next; // Ponteiro para o próximo user
 } User;
-
-// 2. Reserva (Nó da Lista dentro do Evento)
-
-typedef struct Reservation {
-    char uid[UID_LENGTH + 1];
-    
-    struct Reservation *next; // Ponteiro para a próxima reserva
-} Reservation;
 
 
 // 3. Evento (Nó da Lista)
@@ -65,8 +70,8 @@ typedef struct Event {
     int reserved_seats;                       // Quantos já reservaram (cache para rapidez)
     int closed;
     
-    // Lista de Reservas (Quem vai ao evento)
-    Reservation *reservations_head;
+    Reservation *reservations_head; // FIFO
+    int num_reservations;
     
     // Próximo Evento na lista global
     struct Event *next;
@@ -139,6 +144,18 @@ typedef struct { // TODO TALVEZ ISTO POSSO METER SÓ NO CLOSE.C ou no PROTOTYPES
     char pass[PASS_LENGTH + 1];
     char eid[EID_LENGTH + 1];
 } CloseArgs;
+
+typedef struct {
+    char uid[UID_LENGTH + 1];
+    char pass[PASS_LENGTH + 1];
+    char eid[EID_LENGTH + 1];
+    int seats; // Número de lugares a reservar
+} ReserveArgs;
+
+typedef struct {
+    char eid[EID_LENGTH + 1];
+} ShowArgs;
+
 
 typedef enum {
     CMD_UNKNOWN,
@@ -241,6 +258,16 @@ typedef enum { // TODO ORGANIZAR ISTO TUDO PELA ORDEM CERTA E VER SE EU ACTUALLY
     ERR_CLS_DATE_PAST,       // PST
     ERR_CLS_USER_ERR,        // NOK (User não existe ou pass errada)
     ERR_CLS_NOT_LOGGED,      // NLG
+
+
+    // Reserve related errors
+    ERR_RID_NLG,   // Not Logged In
+    ERR_RID_WRP,   // Wrong Password
+    ERR_RID_NOK,   // Event not active / does not exist
+    ERR_RID_CLS,   // Event Closed
+    ERR_RID_SLD,   // Sold Out
+    ERR_RID_PST,   // Past Event
+    ERR_RID_REJ   // Rejected (Not enough seats)
 
 } ErrorCode; // TODO MUDAR NOME PRA SERVER ERROR CODE E CLIENT ERROR CODE ?
 

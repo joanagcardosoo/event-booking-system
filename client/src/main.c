@@ -10,7 +10,7 @@ int LOGGED_IN = FALSE;
 struct addrinfo *res;
 
 // TODO fazer docstrings de tudo
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { // TODO Why not fazer um comando extra que mostra a user_info tipo o meu login e o meu password tipo um "whoami" ?
 
     char input[MAX_COMMAND_SIZE];
     CommandCode command;

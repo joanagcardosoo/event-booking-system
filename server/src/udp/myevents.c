@@ -42,6 +42,7 @@ int myevents(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, cha
     int event_count = 0;
 
     char response[NET_BUFFER_SIZE]; // NAO SEI SE ISTO CHEGA DE BYTES, TODO VER
+    memset(response, 0, NET_BUFFER_SIZE);
     strcpy(response, "RME OK");
 
     Event *curr = server_state.events_head;

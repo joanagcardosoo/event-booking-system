@@ -35,9 +35,19 @@ void add_reservation_to_event(Event *event, Reservation *new_res) {
     if (event->reservations_head == NULL) {
         event->reservations_head = new_res;
     } else {
-        Reservation *current = event->reservations_head;
-        while (current->next != NULL) current = current->next;
-        current->next = new_res;
+        Reservation *curr = event->reservations_head;
+        while (curr->next != NULL) curr = curr->next;
+        curr->next = new_res;
+    }
+}
+
+void add_reservation_to_user(User *user, Reservation *new_res) {
+    if (user->reservations_head == NULL) {
+        user->reservations_head = new_res;
+    } else {
+        Reservation *curr = user->reservations_head;
+        while (curr->next != NULL) curr = curr->next;
+        curr->next = new_res;
     }
 }
 
@@ -72,6 +82,17 @@ int save_state() {
             pthread_mutex_unlock(&state_lock);
             return ERR_FILE_WRITE;
         }
+
+        Reservation *curr_res = curr_user->reservations_head;
+        while (curr_res != NULL) {
+            if (fwrite(curr_res, sizeof(Reservation), 1, fp) != 1) {
+                fclose(fp);
+                pthread_mutex_unlock(&state_lock);
+                return ERR_FILE_WRITE;
+            }
+            curr_res = curr_res->next;
+        }
+
         curr_user = curr_user->next;
     }
 
@@ -131,6 +152,8 @@ int load_state() {
         return ERR_FILE_READ;
     }
 
+    int reservations;
+
     // 2. Ler USERS
     for (int i = 0; i < server_state.num_users; i++) {
         User *new_user = (User *)malloc(sizeof(User));
@@ -146,12 +169,50 @@ int load_state() {
             fclose(fp);
             return ERR_FILE_READ;
         }
-        
-        // Limpar ponteiros
-        new_user->next = NULL;       // O que veio do disco é lixo
+
         //new_user->logged_in = 0;     // Ninguém entra logado TODO VERIFICAR ISTO
         // TODO VER SE EU QUERO ISTO, ISTO CAUSA ESTE PROBLEMA:
         /*eu estou com um problema, quando tenho o cliente aberto e dou login, depois o server aceita o login e dps o server morre com control c, e dps qd volto a ligar o server (sem fechar o cliente) e dou logout no cliente, o server diz que ele n está logged in, sendo que no meu save state eu supostamente guardo a struct user que tem a flag a dizer q ele está logged in, porque que a flag muda qd reinicio o server*/
+        
+        // Limpar ponteiros
+        new_user->next = NULL;       // O que veio do disco é lixo
+        new_user->reservations_head = NULL; // O que veio do disco é lixo
+
+                // Ler as reservas deste evento
+        reservations = new_user->num_reservations;
+        for (int j = 0; j < reservations; j++) {
+            Reservation *new_res = (Reservation *)malloc(sizeof(Reservation));
+            if (!new_res) { 
+                // O new_event ainda não está na lista global, tem de ser libertado à mão
+                Reservation *tmp = new_user->reservations_head;
+                while (tmp) {
+                    Reservation *next = tmp->next;
+                    free(tmp);
+                    tmp = next;
+                }
+                free(new_user); 
+                clean_server_state(); 
+                fclose(fp); 
+                return ERR_MALLOC_FAIL; 
+            }
+            if (fread(new_res, sizeof(Reservation), 1, fp) != 1) {
+                free(new_res);
+                Reservation *tmp = new_user->reservations_head;
+                while (tmp) {
+                    Reservation *next = tmp->next;
+                    free(tmp);
+                    tmp = next;
+                }
+                free(new_user); // Liberta o user pai atual
+                clean_server_state();
+                fclose(fp); 
+                return ERR_FILE_READ;
+            }
+            
+            new_res->next = NULL; // Limpar ponteiro
+            add_reservation_to_user(new_user, new_res);
+        }
+
         add_user_to_list(new_user);
     }
 
@@ -176,10 +237,16 @@ int load_state() {
         new_event->reservations_head = NULL; 
 
         // Ler as reservas deste evento
-        int seats = new_event->reserved_seats;
-        for (int j = 0; j < seats; j++) {
+        reservations = new_event->num_reservations;
+        for (int j = 0; j < reservations; j++) {
             Reservation *new_res = (Reservation *)malloc(sizeof(Reservation));
             if (!new_res) { 
+                Reservation *tmp = new_event->reservations_head;
+                while (tmp) {
+                    Reservation *next = tmp->next;
+                    free(tmp);
+                    tmp = next;
+                }
                 // O new_event ainda não está na lista global, tem de ser libertado à mão
                 free(new_event); 
                 clean_server_state(); 
@@ -188,6 +255,12 @@ int load_state() {
             }
             if (fread(new_res, sizeof(Reservation), 1, fp) != 1) {
                 free(new_res);
+                Reservation *tmp = new_event->reservations_head;
+                while (tmp) {
+                    Reservation *next = tmp->next;
+                    free(tmp);
+                    tmp = next;
+                }
                 free(new_event); // Liberta o evento pai atual
                 clean_server_state();
                 fclose(fp); 
@@ -211,13 +284,20 @@ int load_state() {
 
 // Limpa toda a memória das listas ligadas // TODO VER COMO USAR ISTO NO SIGNAL
 void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA EVITAR PROBLEMAS COM AS THREADS
-
+    
     // Se o estado já estiver limpo, não faz nada
     if (server_state.users_head == NULL && server_state.events_head == NULL) return;
 
     // 1. Limpar USERS
     User *curr_u = server_state.users_head;
     while (curr_u != NULL) {
+        Reservation *curr_r = curr_u->reservations_head;
+        while (curr_r != NULL) {
+            Reservation *next_r = curr_r->next;
+            free(curr_r);
+            curr_r = next_r;
+        }
+
         User *next = curr_u->next;
         free(curr_u);
         curr_u = next;

@@ -89,54 +89,7 @@ int read_until(int fd, char *buffer, int size, char *delimiters) {
     }
 }
 
-// --- LER N BYTES EXATOS ---
-// Útil se quiseres ler o resto da mensagem ou ficheiros
-int read_exact(int fd, char *buffer, int size) {
-    int total_read = 0;
-    while (total_read < size) {
-        ssize_t n = read(fd, buffer + total_read, size - total_read);
-        if (n <= 0) {
-             if (n < 0 && errno == EINTR) continue;
-             return -1; // Erro ou EOF inesperado TODO VER ESTE ERRO
-        }
-        total_read += n;
-    }
-    buffer[total_read] = '\0';
-    return total_read;
-}
-
-// Retorna o buffer com os dados ou NULL em caso de erro.
-// O caller é responsável por fazer free() do retorno!
-char* tcp_read_payload_safe(int fd, int payload_size) {
-    
-    // 1. Validação de Segurança (Obrigatório!)
-    if (payload_size <= 0) return NULL;
-    
-    if (payload_size > MAX_PAYLOAD_SIZE) {
-        printf("[Security] Payload too big: %d bytes (Max: 10MB)\n", payload_size);
-        return NULL; // Rejeitamos
-    }
-
-    // 2. Alocar Memória
-    // +1 para garantir que temos sempre string terminada se for texto
-    char *buffer = malloc(payload_size + 1); 
-    if (!buffer) {
-        printf("[System] Malloc failed for payload\n");
-        return NULL;
-    }
-
-    // 3. Ler Exatamente N bytes (usando a tua função read_exact)
-    if (read_exact(fd, buffer, payload_size) != payload_size) {
-        printf("[TCP] Failed to read full payload\n");
-        free(buffer);
-        return NULL;
-    }
-
-    // 4. Segurança Final
-    buffer[payload_size] = '\0'; 
-    return buffer;
-}
-
+/*  nao uso TODO ter a certeza que é ok no show usar so o sendfile
 int tcp_send_file_safe(int socket_fd, char *filename) {
     struct stat st;
     
@@ -146,7 +99,7 @@ int tcp_send_file_safe(int socket_fd, char *filename) {
         return -1; // Ficheiro não existe
     }
 
-    if (st.st_size > MAX_PAYLOAD_SIZE) {
+    if (st.st_size > EVENT_FILE_MAX_SIZE) {
         printf("[Security] File on disk is too big to send (%ld bytes)\n", st.st_size);
         return -2; // Erro de tamanho
     }
@@ -171,14 +124,14 @@ int tcp_send_file_safe(int socket_fd, char *filename) {
 
     close(file_fd);
     return 0;
-}
+}*/
 
 // --- NOVA FUNÇÃO AUXILIAR: LER SOCKET E GRAVAR NO DISCO ---
 // Retorna 0 em sucesso, -1 em erro // TODO VERIFICAR ISTO Q FOI O CHAT Q FEZ
 int receive_and_save_file(int socket_fd, char *filename, int file_size) {
     
     // 1. Validação de Segurança
-    if (file_size > MAX_PAYLOAD_SIZE) { // 10MB [cite: 260]
+    if (file_size > EVENT_FILE_MAX_SIZE) { // 10MB [cite: 260]
         printf("[Security] File too big: %d bytes\n", file_size);
         return -1;
     }
@@ -274,7 +227,3 @@ CommandCode get_tcp_command(const char *code_str) {
     if (strcmp(code_str, "CPS") == 0) return CMD_CPS;
     return CMD_UNKNOWN;
 }
-
-int handle_lst(int fd) { (void)fd; printf("TODO: List\n"); return 0; }
-int handle_sed(int fd) { (void)fd; printf("TODO: Show Data\n"); return 0; }
-int handle_rid(int fd) { (void)fd; printf("TODO: Reserve\n"); return 0; }

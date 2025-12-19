@@ -92,7 +92,7 @@ int show_event(const char *eid) {
 
     printf("Downloading file '%s' (%ld bytes)...\n", fname, fsize); // TODO TIRAR, ISTO É SO PRA DEBUG
 
-    status = download_file_from_socket(fd, fname, fsize);
+    status = download_file_from_socket(fd, fname, fsize); // TODO QUERO QUE O FILE SEJA DOWNLOADED PRA MESMA PASTA ONDE O CLIENTE ESTÁ A CORRER OU CRIAR UMA NOVA PASTA PRA METER OS FICHEIROS DO SHOW PERGUNTAR AO BRANQUINHO
     close(fd);
     if (status != 0) return status;
 

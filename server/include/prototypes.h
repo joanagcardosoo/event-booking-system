@@ -14,6 +14,10 @@ int setup_udp(int port);
 void handle_sig(int sig);
 
 // --- storage.c (Isto resolve o warning do main.c) ---
+void add_user_to_list(User *user);
+void add_event_to_list(Event *event);
+void add_reservation_to_event(Event *event, Reservation *res);
+void add_reservation_to_user(User *user, Reservation *res);
 int load_state();
 int save_state();
 void clean_server_state();
@@ -25,21 +29,24 @@ void run_server_loop();
 
 int read_until(int fd, char *buffer, int size, char *delimiters);
 
-int handle_cls(int fd);
-int handle_lst(int fd);
-int handle_sed(int fd);
-int handle_rid(int fd);
-int handle_cps(int fd);
-
 // --- tcp.c ---
 int send_tcp_response(int client_fd, const char *message);
 int read_until(int fd, char *buffer, int size, char *delimiters);
-int read_exact(int fd, char *buffer, int size);
 int receive_and_save_file(int socket_fd, char *filename, int file_size);
 int process_tcp_request(int client_fd); // TODO PORQUE QUE ESTE RETORNA INT E O DO UDP RETORNA VOID
 CommandCode get_tcp_command(const char *code_str);
 
+// --- create.c ---
 int handle_cre(int fd);
+
+// --- list.c ---
+int handle_lst(int fd);
+int compute_event_state_tcp(Event *event);
+
+// --- show.c ---
+int handle_sed(int fd);
+int read_validate_sed(int fd, ShowArgs *args);
+int perform_sed_logic(int fd, ShowArgs *args);
 
 // -- changePass.c ---
 int read_validate_cps(int fd, ChangePassArgs *args);
@@ -50,6 +57,11 @@ int handle_cps(int fd);
 int read_validate_cls(int fd, CloseArgs *args);
 int perform_cls_logic(int fd, CloseArgs *args);
 int handle_cls(int fd);
+
+// --- reserve.c ---
+int read_validate_rid(int fd, ReserveArgs *args);
+int perform_rid_logic(int fd, ReserveArgs *args);
+int handle_rid(int fd);
 
 // --- udp.c ---
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message);
@@ -99,8 +111,7 @@ int db_delete_user(char *uid);
 Event* db_find_event(char *eid);
 Event* db_create_event(char *title, char *desc_file, char *date, char *time, char *owner_uid, int max_seats);
 // Reservations
-int db_count_user_reservations(Event *event, const char *uid);
-int db_add_reservation(Event *event, char *uid);
+int db_add_reservation(Event *event, User *user, int num_seats);
 
 // Signals
 void handle_sig(int sig);
@@ -115,6 +126,7 @@ void handle_create_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA D
 void handle_time_error(ErrorCode code);
 void handle_cps_error(ErrorCode code); 
 void handle_close_error(ErrorCode code); // TODO MUDAR NOME DA FUNC PRA SIGLA DO CLOSE TIPO NO CPS PRO CHANGE PASSWORD
+void handle_reserve_error(ErrorCode code);
 
 // Datetime utils
 int is_leap_year(int year);

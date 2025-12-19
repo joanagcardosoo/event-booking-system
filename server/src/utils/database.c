@@ -26,6 +26,10 @@ User* db_create_user(char *uid, char *pass) {
     strncpy(new_user->password, pass, PASS_LENGTH);
     new_user->password[PASS_LENGTH] = '\0'; // Posição 8
     new_user->logged_in = 0;
+
+    new_user->reservations_head = NULL; 
+    new_user->num_reservations = 0;
+
     new_user->next = NULL;
 
     if (server_state.users_head == NULL) {
@@ -45,6 +49,13 @@ int db_delete_user(char *uid) {
 
     while (curr != NULL) {
         if (strcmp(curr->uid, uid) == 0) {
+            // Libertar todas as reservations do user
+            Reservation *res = curr->reservations_head;
+            while (res != NULL) {
+                Reservation *next = res->next;
+                free(res);
+                res = next;
+            }
             if (prev == NULL) server_state.users_head = curr->next;
             else prev->next = curr->next;
             
@@ -125,6 +136,7 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
     // Inteiros
     new_event->max_seats = max_seats;
     new_event->reserved_seats = 0;
+    new_event->num_reservations = 0;
     new_event->closed = FALSE;
     
     // Inicializar Ponteiros
@@ -148,41 +160,76 @@ Event* db_create_event(char *title, char *desc_file, char *date, char *time, cha
 //              RESERVATIONS
 // ==========================================
 
-// Verifica se um user já tem reserva num evento específico
-// Conta quantas reservas um user tem num evento
-int db_count_user_reservations(Event *event, const char *uid) {
-    int count = 0;
-    Reservation *curr = event->reservations_head;
-
-    while (curr != NULL) {
-        if (strcmp(curr->uid, uid) == 0)
-            count++;
-        curr = curr->next;
+// Adiciona uma reserva ao Evento E ao Utilizador (Histórico)
+int db_add_reservation(Event *event, User *user, int num_seats) {
+    // 1. Validação de Lotação
+    if (event->reserved_seats + num_seats > event->max_seats) {
+        return -1; 
     }
-    return count;
-}
 
+    // 2. Gerar Timestamp comum
+    char time_str[20];
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    strftime(time_str, sizeof(time_str), "%d-%m-%Y %H:%M:%S", t);
 
-// Adiciona uma reserva a um evento
-int db_add_reservation(Event *event, char *uid) {
-    // Verificar se está cheio
-    if (event->reserved_seats >= event->max_seats) return -1;
+    // ==========================================
+    // PARTE A: Adicionar à lista do EVENTO
+    // ==========================================
+    Reservation *res_ev = malloc(sizeof(Reservation));
+    if (!res_ev) return -1;
 
-    Reservation *new_res = malloc(sizeof(Reservation));
-    if (!new_res) return -1;
+    strcpy(res_ev->uid, user->uid);
+    strcpy(res_ev->eid, event->eid); // Preenchemos o EID
+    res_ev->num_seats = num_seats;
+    strcpy(res_ev->timestamp, time_str);
+    res_ev->next = NULL;
 
-    strncpy(new_res->uid, uid, UID_LENGTH);
-    new_res->uid[UID_LENGTH] = '\0'; // Posição 6
-    new_res->next = NULL;
-
-    // Adicionar à lista de reservas do evento
+    // Append (Fim da lista) - Opcional, podia ser head também
     if (event->reservations_head == NULL) {
-        event->reservations_head = new_res;
+        event->reservations_head = res_ev;
     } else {
         Reservation *curr = event->reservations_head;
         while (curr->next != NULL) curr = curr->next;
-        curr->next = new_res;
+        curr->next = res_ev;
     }
-    event->reserved_seats++;
-    return 0; // Sucesso
+    
+    event->reserved_seats += num_seats; // Atualizar contador
+    event->num_reservations++;
+
+    // ==========================================
+    // PARTE B: Adicionar à lista do USER (LIFO)
+    // ==========================================
+    Reservation *res_user = malloc(sizeof(Reservation));
+    if (!res_user) {
+        // 1. Reverter a contagem de lugares
+        event->reserved_seats -= num_seats;
+        event->num_reservations--;
+
+        // 2. Remover o nó res_ev da lista do evento
+        if (event->reservations_head == res_ev) {
+            // Caso simples: era o único nó (cabeça)
+            event->reservations_head = NULL;
+        } else {
+            // Caso comum: estava no fim. Temos de encontrar o anterior.
+            Reservation *prev = event->reservations_head;
+            while (prev->next != res_ev) {
+                prev = prev->next;
+            }
+            prev->next = NULL;
+        }
+        free(res_ev);
+
+        return -1; 
+    }
+
+    // Copiar dados
+    *res_user = *res_ev; // Truque: Copia o conteúdo da struct toda
+    
+    // INSERT AT HEAD (LIFO - O segredo para o "Most Recent")
+    res_user->next = user->reservations_head;
+    user->reservations_head = res_user;
+    user->num_reservations++;
+
+    return 0;
 }

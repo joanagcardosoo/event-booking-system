@@ -58,7 +58,6 @@ int myreservations() {
     value = strtok(NULL, " \n");
     // TODO verificar que o numero está entre 1 e 999, o braqnuinho disse pra verificar
     printf("Booked events:\n");
-    // TODO AQUI DEVO METER SEGUNDOS ? NO ENUNCIADO FALA EM HH:MM:SS NESTE
     while (eid != NULL && date != NULL && time != NULL && value != NULL) {
         /*
         // (O teu TODO): Verificar se value está entre 1 e 999
@@ -69,6 +68,8 @@ int myreservations() {
             printf("  (Warning: Invalid seat count received from server)\n");
         }
         */
+
+        // TODO VERIFICAR TAMBEM SE A DATA E HORA SAO VALIDAS, USAR A CONSTANTE RESERVATION_DATETIME_LENGTH
         
         printf("  - Event %s: Date %s %s, %s seat(s)\n", eid, date, time, value);
         

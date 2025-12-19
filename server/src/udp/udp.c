@@ -83,5 +83,3 @@ CommandCode get_udp_command(const char *code_str) {
     if (strcmp(code_str, "LMR") == 0) return CMD_LMR;
     return CMD_UNKNOWN;
 }
-
-
