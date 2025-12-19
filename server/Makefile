@@ -10,7 +10,7 @@ EXEC = ES
 OBJDIR = obj
 
 # 4. Ficheiros Fonte e Objeto
-# Encontra *todos* os ficheiros .c dentro da pasta 'src'
+# Encontra os ficheiros .c dentro da pasta 'src'
 SOURCES := $(shell find src -type f -name '*.c')
 
 # Mapeia a árvore de 'src' para 'obj'

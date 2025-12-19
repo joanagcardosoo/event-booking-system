@@ -1,36 +1,48 @@
-#include "../../include/constants.h"
 #include "../../include/prototypes.h"
+#include "../../include/constants.h"
 #include "../../include/globals.h"
 
-void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SEPARADO POSSO SO METER NO MAIN
-    // 1. Inicializar Sets (Só Master e UDP)
+/**
+ * @brief Main execution loop of the Event Reservation Server.
+ *
+ * This function manages the core event loop using select() to monitor both 
+ * UDP and TCP sockets simultaneously. It initializes the master file descriptor 
+ * sets and enters a loop that continues until a shutdown signal is received.
+ * * Logic flow:
+ * 1. Monitors sockets for incoming data or new connections.
+ * 2. Handles UDP packets by offloading them to the Thread Pool task queue.
+ * 3. Handles new TCP connections by accepting them and pushing the new socket to the Thread Pool.
+ * 4. Implements safe signal handling to allow for a graceful shutdown.
+ */
+void run_server_loop() {
+    // Initialize Master Sets: Monitor both UDP and TCP listening sockets
     FD_ZERO(&settings.read_fds);
     FD_SET(settings.udp_socket, &settings.read_fds);
     FD_SET(settings.tcp_socket, &settings.read_fds);
 
-    // Max FD inicial
+    // Initial Max File Descriptor for select()
     settings.max_fd = (settings.udp_socket > settings.tcp_socket) ? settings.udp_socket : settings.tcp_socket;
 
     while (!stop_server) {
+        // select() is destructive, so we use a temporary set
         settings.temp_fds = settings.read_fds;
 
-        // O Select bloqueia aqui.
-        // Só acorda se houver DADOS UDP ou NOVA CONEXÃO TCP.
+        // Block until UDP data arrives or a new TCP connection is requested
         int activity = select(settings.max_fd + 1, &settings.temp_fds, NULL, NULL, NULL);
 
         if (activity < 0) {
-            // Caso A: Foi uma interrupção de sinal (CTRL+C)?
+            // Check if select was interrupted by a signal (e.g., CTRL+C)
             if (errno == EINTR) {
-                // Se a flag foi ativada pelo handler, saímos do loop agora.
+                // If shutdown flag was set by handler, exit loop safely
                 if (stop_server) break;
-                continue; // Se foi um sinal irrelevante, tentamos o select outra vez
+                continue; // Otherwise, resume monitoring
             }
-            // Caso B: Foi um erro grave (EBADF, EINVAL, ENOMEM)?
-            perror("[Fatal] Select error"); // TODO: errors.c
+            // Fatal socket error
+            perror("[Fatal] Select error");
             break;
         }
 
-        // --- CASO 1: MENSAGEM UDP ---
+        /* --- CASE 1: INCOMING UDP PACKET --- */
         if (FD_ISSET(settings.udp_socket, &settings.temp_fds)) {
             char buffer[NET_BUFFER_SIZE];
             struct sockaddr_in client_addr;
@@ -39,24 +51,19 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
             ssize_t n = recvfrom(settings.udp_socket, buffer, sizeof(buffer)-1, 0, (struct sockaddr *)&client_addr, &addr_len);
             
             if (n > 0) {
-                buffer[n] = '\0';
-
-                // CORREÇÃO: Enviamos o socket UDP explicitamente em vez de -1.
-                // Assim a thread não precisa de ler globais.
-                // O retorno -1 aqui não é crítico (perde-se um pacote UDP, acontece),
-                // mas não precisamos de fechar socket nenhum. TODO REVER ISTO E FZR ERROR HANDLING
+                buffer[n] = '\0'; // Ensure string termination
+                // Offload request processing to a worker thread
                 push_task(JOB_UDP, settings.udp_socket, buffer, client_addr);
             }
             else if (n < 0) {
-                // Erro na leitura
-                // Ignoramos EINTR (interrupção de sinal) e EAGAIN (tenta de novo)
+                // Ignore standard interruptions and try again
                 if (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) {
-                    perror("[UDP] Recvfrom error"); // TODO ERRORS.C
+                    perror("[UDP] Recvfrom error");
                 }
             }
         }
 
-        // --- CASO 2: NOVA CONEXÃO TCP (Master) ---
+        /* --- CASE 2: NEW TCP CONNECTION (Master Listening Socket) --- */
         if (FD_ISSET(settings.tcp_socket, &settings.temp_fds)) {
             struct sockaddr_in client_addr;
             socklen_t addr_len = sizeof(client_addr);
@@ -64,9 +71,14 @@ void run_server_loop() { // TODO NAO SEI SE VALE A PENA TER ISTO NUM FICHEIRO SE
             int new_fd = accept(settings.tcp_socket, (struct sockaddr *)&client_addr, &addr_len);
             
             if (new_fd >= 0) {
-                if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) close(new_fd);
-            } else perror("[Main] Accept error"); // TODO METER ISTO NO ERRORS.C
-            
+                // Hand over the new client socket to the Thread Pool
+                // Task queue management prevents blocking the main loop
+                if (push_task(JOB_TCP, new_fd, NULL, (struct sockaddr_in){0}) < 0) {
+                    close(new_fd); // Close if queue is full
+                }
+            } else {
+                perror("[Main] Accept error");
+            }
         }
     }
-}   
+}

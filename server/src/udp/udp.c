@@ -1,11 +1,3 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <sys/socket.h> //TODO TIRAR ISTO DAQUI
-#include <netinet/in.h>
-#include <pthread.h>
-
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
@@ -34,11 +26,10 @@ static pthread_mutex_t udp_write_mutex = PTHREAD_MUTEX_INITIALIZER;
  * @param message Null-terminated string containing the response to send.
  */
 void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_t addr_len, const char *message) {
-    // AQUI SIM, precisamos de mutex porque o udp_socket é PARTILHADO
     pthread_mutex_lock(&udp_write_mutex);
     
     if (sendto(udp_socket, message, strlen(message), 0, (struct sockaddr *)client_addr, addr_len) < 0)
-        perror("[UDP] Failed to send response"); // TODO ERROR HANDLING
+        perror("[UDP] Failed to send response");
     else if (settings.verbose_mode) 
         printf("[UDP Sent] %s\n", message);
     
@@ -69,36 +60,26 @@ void send_udp_response(int udp_socket, struct sockaddr_in *client_addr, socklen_
 // Recebe a mensagem completa (ex: "LIN 123456 pass")
 int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t addr_len, char *buffer) {
     char code[4];
-    //int status = NO_ERR; TODO ACHO Q NEM USO ISTO AQUI
-    
-    // Lê apenas as primeiras 3 letras para saber o comando
-    //if (sscanf(buffer, "%3s", code) != 1) return; // TODO VERIFICAR SE ELE LÊ BEM AS COISAS
-    // todo mudei pra isto, foi o chat, TODO VER SE ESTA BEM
 
-    // 1. Parsing mais robusto que o sscanf
-    // Queremos ler 3 chars e garantir que são seguidos de espaço ou \0 ou \n
     if (strlen(buffer) < 3) {
         log_udp_request(client_addr, buffer, NULL);
         send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
-        return -1; // TODO TRATAR DE ISTO COM ERRORS
+        return -1;
     }
 
-    // Copiar os 3 primeiros
     strncpy(code, buffer, 3);
     code[3] = '\0';
 
-    // Verificar se o 4º caracter é separador (evita confundir LINUX com LIN)
+    // Verify that the 4th character is a valid separator
     char fourth = buffer[3];
     if (fourth != ' ' && fourth != '\0' && fourth != '\n' && fourth != '\r') {
         log_udp_request(client_addr, buffer, NULL);
         send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
-        return -1; // TODO TRATAR DE ISTO COM ERRORS
+        return -1;
     }
 
-    // Map textual command to internal enum
     CommandCode cmd = get_udp_command(code);
 
-    // Dispatch to the appropriate handler
     switch (cmd) {
         case CMD_LIN: return(handle_lin(udp_fd, client_addr, addr_len, buffer)); 
         case CMD_LOU: return(handle_lou(udp_fd, client_addr, addr_len, buffer)); 
@@ -108,7 +89,7 @@ int process_udp_request(int udp_fd, struct sockaddr_in *client_addr, socklen_t a
         default:
             log_udp_request(client_addr, code, NULL);
             send_udp_response(udp_fd, client_addr, addr_len, "ERR\n");
-            return -1; // RETORNAR ERRO TODO
+            return -1;
     }
 }
 

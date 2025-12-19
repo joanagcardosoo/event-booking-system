@@ -18,7 +18,7 @@ int handle_create(const char *input) {
     char event_fname[EVENT_FNAME_LENGTH + 1];
     char event_date[EVENT_DATETIME_LENGTH + 1];
     int num_atendees;
-    int status;
+    int status = NO_ERR;
 
     // Parse input to extract event details
     status = parse_create(input, name, event_fname, event_date, &num_atendees);
@@ -55,7 +55,7 @@ int create_event(const char *name, const char *event_fname, const char *event_da
     long fsize;
     FILE *file;
     char *data_buffer;
-    int status;
+    int status = NO_ERR;
 
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
 

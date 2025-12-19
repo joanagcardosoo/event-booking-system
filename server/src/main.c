@@ -2,59 +2,80 @@
 #include "../include/prototypes.h"
 #include "../include/globals.h"
 
-ServerSettings settings = {0};      // Configurações + Sockets
-ServerState server_state = {0};     // Base de Dados (Listas)
-pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Trinco da BD
-volatile sig_atomic_t stop_server = 0;
+/* ---------- GLOBAL STATE INITIALIZATION ---------- */
 
+ServerSettings settings = {0};      // Server configuration and socket descriptors
+ServerState server_state = {0};     // Global database state (Linked Lists)
+pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER; // Mutex for database thread-safety
+volatile sig_atomic_t stop_server = 0; // Flag for graceful shutdown
+
+/**
+ * @brief Entry point of the Event Booking Server (ES).
+ *
+ * Coordinates the server startup, execution, and teardown phases:
+ * 1. Sets up signal handlers (SIGINT for shutdown, SIGPIPE to ignore broken pipes).
+ * 2. Loads command-line arguments and existing database state from disk.
+ * 3. Initializes UDP and TCP network sockets.
+ * 4. Ensures the storage directory for event files exists.
+ * 5. Enters the main event loop.
+ * 6. Performs cleanup (saving state and freeing memory) upon termination.
+ *
+ * @param argc Argument count.
+ * @param argv Argument vector.
+ * @return 0 on successful execution.
+ */
 int main(int argc, char *argv[]) {
 
     int status = NO_ERR;
 
-    // Inicializar Sinais e Estado  // TODO NS SE QUERO METER SIGNALS DPS DO LOAD ARGUMENTS
-    signal(SIGINT, handle_sig);
-    signal(SIGPIPE, SIG_IGN);
+    // Register signal handlers
+    signal(SIGINT, handle_sig);  // Handle Ctrl+C
+    signal(SIGPIPE, SIG_IGN);   // Ignore broken pipe errors during TCP streaming
 
+    // 1. Parsing Command Line Arguments
     status = load_arguments(argc, argv);
     if (status) {
         handle_load_arguments_error(status);
         exit(EXIT_FAILURE);
     }
 
-    status = load_state(); //TODO TENHO QUE FAZER UM IF NOT STATE EXIST ENTAO APAGA TUDO O QUE ESTÁ NO EVENT FILES
-    if (status) handle_load_state_error(status);
+    // 2. Loading Database State from disk
+    status = load_state();
+    if (status) {
+        handle_load_state_error(status);
+    }
 
-    // Setup Rede
+    // 3. Network Setup
     status = setup_server(settings.ESport);
     if (status) {
         handle_setup_server_error(status);
         exit(EXIT_FAILURE);
     }
 
-    // No main.c, antes de run_server_loop()
-    // 0700 significa: só o dono pode ler/escrever (segurança)
+    // 4. Filesystem Preparation
+    // Create directory for event description files with owner-only permissions (0700)
     if (mkdir("event_files", 0700) < 0 && errno != EEXIST) {
         perror("[Setup] Error creating event_files directory");
-        exit(EXIT_FAILURE); // TODO TRATAR ESTE ERRO
+        exit(EXIT_FAILURE);
     }
 
-    run_server_loop(); // TRATAR DE ERROS TODO
+    // 5. Execution: Main Event Loop
+    run_server_loop();
 
-    //print the whole users list TODO TIRAR ISTO É UM TESTE
-    for (User *curr = server_state.users_head; curr != NULL; curr = curr->next) {
-        printf("User: %s, Password: %s, Logged In: %d\n", curr->uid, curr->password, curr->logged_in);
-    }
+    /* ---------- TEARDOWN AND CLEANUP ---------- */
 
-    //PRINT THE WHOLE EVENTS LIST TODO TIRAR ISTO É UM TESTE
-    for (Event *curr = server_state.events_head; curr != NULL; curr = curr->next) {
-        printf("Event ID: %s, Name: %s, Date: %s, Time: %s, Owner: %s, Max Seats: %d, Descrption filename %s, reserved seats %d\n", curr->eid, curr->title, curr->date, curr->time, curr->owner_uid, curr->max_seats, curr->description_filename, curr->reserved_seats);
-    }
-    // TODO QUANDO O SERVER MORRE MATAR TODOS OS SEUS UTILIZADORES (LOGOUT TODOS) perguntar ao branquinho
-    // Quando o loop acaba (stop_server == 1), limpamos tudo aqui, EM SEGURANÇA.
+    // Executed when stop_server is set to 1 by SIGINT
     printf("\n[Main] Stopping server...\n");
+    
+    // Persist current state to binary file
     save_state();
+
+    // Release network resources
     if (settings.tcp_socket != -1) close(settings.tcp_socket);
     if (settings.udp_socket != -1) close(settings.udp_socket);
+
+    // Free all heap-allocated memory (Linked Lists)
     clean_server_state();
+
     return 0;
 }

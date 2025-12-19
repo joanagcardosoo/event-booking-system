@@ -7,7 +7,6 @@
 /**
  * @brief Handles generic UDP networking errors.
  * @param error_code The specific UDP error constant.
- * // TODO: MUDAR O TIPO DOS ERROR CODE DO ARGUMENTO PARA ERRORCODE 
  */
 void handle_udp_error(int error_code) {
     switch (error_code) {
@@ -193,7 +192,7 @@ void handle_unregister_error(int error_code) {
 /**
  * @brief Handles generic TCP networking errors.
  */
-void handle_tcp_error(int error_code) { // TODO talvez misturar com handle_udp_error e fazer uma handle_connection_error
+void handle_tcp_error(int error_code) {
     switch (error_code) {
         case ERR_TCP_SOCKET_CREATION:
             perror("Error: Unable to create TCP socket");
@@ -201,7 +200,6 @@ void handle_tcp_error(int error_code) { // TODO talvez misturar com handle_udp_e
         case ERR_TCP_SOCKET_OPTIONS:
             perror("Error: Unable to set TCP socket timeout option");
             break;
-        // TODO estes dois erros abaixo podem ser juntados com os erros da funcao handle_udp_error
         case ERR_TCP_INVALID_IP:
             printf("Error: The provided IP address is not valid.\n");
             break;
@@ -247,7 +245,7 @@ void handle_changePass_error(int error_code) {
                 printf("Error: The old password provided is incorrect.\n");
                 break;
             case ERR_UNKNOWN_UID:
-                printf("Error: Unknown User ID (Probably Serverside Problem TODO VER ESTE ERRO).\n");
+                printf("Error: Unknown User ID (Probably Serverside Problem).\n");
                 break;
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during changePass.\n");
@@ -408,7 +406,7 @@ void handle_reserve_error(int error_code) {
                 break;
             case ERR_INVALID_SEATS:
                 printf("Error: Invalid number of seats. Must be a positive integer.\n");
-                break; // TODO ver se quero verificar que é um integer entre 1 e 999
+                break;
             case ERR_NOT_LOGGED_IN:
                 printf("Error: You must be logged in to make a reservation.\n");
                 break;
@@ -478,14 +476,6 @@ void handle_show_error(int error_code) {
 // ----------- Other Errors -----------
 
 /**
- * @brief Handles errors related to general connection issues.
- */
-void handle_connection_error(int error_code) {
-    // TODO, meter aqui os erros de conexao que podem acontecer tanto em TCP como em UDP
-    printf("Error: Unknown connection error occurred.\n");
-}
-
-/**
  * @brief Handles errors specific to the 'exit' command.
  */
 void handle_exit_error(int error_code) {
@@ -510,7 +500,7 @@ void handle_file_error(int error_code) {
         case ERR_FILE_OPEN:
             printf("Error: Unable to open the specified file.\n");
             break;
-        case ERR_FILE_CREATE: // TODO EM TODO O PROJETO, METER OS CASES PELA MESMA ORDEM QUE NO CONSTANTS.H
+        case ERR_FILE_CREATE:
             printf("Error: Unable to create the specified file.\n");
             break;
         case ERR_MEMORY_ALLOCATION:
@@ -548,8 +538,8 @@ void handle_time_error(int error_code) {
         case ERR_INVALID_MONTH:
             printf("Error: Invalid month. Must be between 01 and 12.\n");
             break;
-        case ERR_INVALID_YEAR: // TODO PERGUNTAR SE O LIMITE É OK
-            printf("Error: Invalid year. Must be between 1900 and 3000.\n");
+        case ERR_INVALID_YEAR:
+            printf("Error: Invalid year. Must be between 1800 and 3000.\n");
             break;
         case ERR_INVALID_HOUR:
             printf("Error: Invalid hour. Must be between 00 and 23.\n");

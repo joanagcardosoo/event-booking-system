@@ -2,21 +2,19 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-// TODO talvez mudar nome da func para send_udp_sck
-
 /**
  * @brief Generic function to send a UDP message and receive a response.
  *
- * This function creates a UDP socket, sets a reception timeout, and handles
- * the transmission of a message to a specific server. It waits for a response
- * unless the response buffer is NULL.
+ * Handles the creation of a temporary UDP socket, sets a reception timeout 
+ * using setsockopt, and manages the transmission of data. If a response buffer 
+ * is provided, it waits for the server's reply.
  *
- * @param server_ip The target server's IP address string.
- * @param server_port The target server's port number.
- * @param message The null-terminated string to be sent.
- * @param response Pointer to the buffer where the server's reply will be stored.
- * @param response_size The maximum size of the response buffer.
- * @return 0 on success, or a specific UDP error code (timeout, socket creation, etc.).
+ * @param server_ip Target server's IP address.
+ * @param server_port Target server's port.
+ * @param message The protocol message to be sent.
+ * @param response Buffer to store the server's reply.
+ * @param response_size Maximum capacity of the response buffer.
+ * @return 0 on success, or a specific UDP error code (e.g., ERR_UDP_RESPONSE_TIMEOUT).
  */
 int send_udp_message(const char *server_ip, int server_port, const char *message, char *response, int response_size) {
     int fd;
@@ -26,13 +24,14 @@ int send_udp_message(const char *server_ip, int server_port, const char *message
     ssize_t recv_len;
     struct timeval timeout;
 
-    // Criação do socket UDP
-    //    AF_INET: Família de endereços (IPv4)
-    //    SOCK_DGRAM: Tipo de socket (Datagrama, para UDP)
+    // UDP socket creation
+    // AF_INET: IPv4 address family
+    // SOCK_DGRAM: Datagram-based socket for UDP protocol
     fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) return ERR_UDP_SOCKET_CREATION;
 
-    // Configuração do tempo de timeout para recepção
+    // Configure reception timeout
+    // Prevents the client from blocking indefinitely if the server is unreachable
     timeout.tv_sec = TV_SEC;
     timeout.tv_usec = TV_USEC;
     if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0) {
@@ -40,44 +39,46 @@ int send_udp_message(const char *server_ip, int server_port, const char *message
         return ERR_UDP_SOCKET_OPTIONS;
     }
 
-    // Configuração do endereço do servidor
+    // Server address configuration
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(server_port);
+    
+    // Convert IP string to network byte order
     convert_status = inet_pton(AF_INET, server_ip, &server_addr.sin_addr);
     if (convert_status == 0) {
-        // Se a string não é um IP válido retorna 0
+        // Provided string is not a valid IPv4 address
         close(fd);
         return ERR_UDP_INVALID_IP;
     } 
     else if (convert_status == -1) {
-        // Em caso de outro erro do inet_pton
+        // Generic error during IP conversion
         close(fd);
         return ERR_UDP_INET_PTON;
     }
     addr_len = sizeof(server_addr);
 
-    // Envio da mensagem para o servidor
+    // Send the message to the server
     if (sendto(fd, message, strlen(message), 0, (const struct sockaddr *)&server_addr, addr_len) < 0) {
           close(fd);
           return ERR_UDP_SENDTO;
     }
 
-    // Recepção da resposta do servidor
-    if (response != NULL && response_size > 0) { // Caso não apanhe este if, nao queremos resposta, nao sei se queremos manter TODO
+    // Wait for and receive the server's response
+    if (response != NULL && response_size > 0) {
         recv_len = recvfrom(fd, response, response_size - 1, 0, (struct sockaddr *)&server_addr, &addr_len);
         if (recv_len < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                // Caso dê timeout
+                // Reception timed out after the defined interval
                 close(fd);
                 return ERR_UDP_RESPONSE_TIMEOUT;
             } else {
-                // Outro erro qualquer a receber resposta
+                // Other generic error during data reception
                 close(fd);
                 return ERR_UDP_RECVFROM;
             }
         }
-        // Adiciona o terminador de string
+        // Ensure the received buffer is null-terminated
         response[recv_len] = '\0';
     }
 

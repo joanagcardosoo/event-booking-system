@@ -1,44 +1,16 @@
 #ifndef __CONSTANTS_H__
 #define __CONSTANTS_H__
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <errno.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netdb.h>
-#include <signal.h>
-#include <time.h>
-#include <sys/time.h>
-#include <dirent.h>
-#include <sys/stat.h>  // Para mkdir
-#include <sys/types.h> // Para mkdir
-#include <unistd.h>    // Para access
-//TODO meter estes includes no common.h se forem comuns client/server
-// TODO VER QUAIS SAO NECESSARIOS AQUI
+#include "../../common/common.h" 
 
+#define MAX_COMMAND_SIZE 1024 // Symbolic
+#define MAX_INPUT_SSCANF 256  // Symbolic
 
-#include "../../common/common.h"
-
-// TODO dizer q isto é simbolico
-#define MAX_COMMAND_SIZE 1024 
-
-// TODO dizer q isto é simbolico
-#define MAX_INPUT_SSCANF 256 
-
-// UDP/TCP timeout seconds.
 #define TV_SEC 5
-
-
- // UDP/TCP timeout microseconds.
 #define TV_USEC 0
 
-// Flag to trigger date validation against current system time.
-// nao sei se é fixe ter isto so aqui como umn define TODO
+#define UDP_MESSAGE_SIZE 21 // "CMD UID PASS\n" = 4 + 1 + 6 + 1 + 8 + 1 = 21
+
 #define CHECK_FUTURE 1 
 
 /**
@@ -64,7 +36,6 @@ typedef enum {
 
 /**
  * @brief Error codes used throughout the application for validation and networking.
- * // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
  */
 typedef enum {
     NO_ERR = 0, /**< No error encountered */
@@ -109,15 +80,15 @@ typedef enum {
     ERR_ALREADY_LOGGED_IN,
 
     // Time related errors
-    ERR_INVALID_DATE_FORMAT,  /**< Wrong format (not dd-mm-yyyy hh:mm) */
-    ERR_INVALID_DAY,          /**< Day out of range (e.g., 32) */
-    ERR_INVALID_MONTH,        /**< Month out of range (e.g., 13) */
-    ERR_INVALID_YEAR,         /**< Invalid year (e.g., past or too far) */
-    ERR_INVALID_HOUR,         /**< Invalid hour (e.g., 25:00) */
-    ERR_INVALID_MINUTE,       /**< Invalid minute (e.g., 61) */
+    ERR_INVALID_DATE_FORMAT, 
+    ERR_INVALID_DAY,         
+    ERR_INVALID_MONTH,       
+    ERR_INVALID_YEAR,      
+    ERR_INVALID_HOUR,        
+    ERR_INVALID_MINUTE,      
     ERR_DATE_IN_PAST,
     
-    // Close related errors // TODO ISTO meter noutro sitio QD FOR REORGANIZAR
+    // Close related errors
     ERR_INVALID_EID,
     ERR_CLOSE_FAILED,
     ERR_UNKNOWN_EVENT,

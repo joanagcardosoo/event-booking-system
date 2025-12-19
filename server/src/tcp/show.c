@@ -4,7 +4,6 @@
 
 // --- PARSING ---
 int read_validate_sed(int fd, ShowArgs *args) {
-    // Protocolo: SED EID\n
     if (read_until(fd, args->eid, sizeof(args->eid), " \n") <= 0) return ERR_SOCKET_READ;
 
     if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) return ERR_PROTO_FORMAT;
@@ -13,12 +12,11 @@ int read_validate_sed(int fd, ShowArgs *args) {
 }
 
 int perform_sed_logic(int fd, ShowArgs *args) {
-    char header[512]; // Aumentei um pouco por segurança
+    char header[512];
     char filepath[256];
     struct stat st;
     int file_fd = -1;
     
-    // Variáveis locais da BD
     char uid[UID_LENGTH + 1];
     char title[EVENT_NAME_LENGTH + 1];
     char date[DATE_LENGTH + 1];
@@ -28,7 +26,6 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     int max_seats;
     int reserved;
 
-    // --- 1. ZONA CRÍTICA (BD e Verificação de Ficheiro) ---
     pthread_mutex_lock(&state_lock);
     Event *ev = db_find_event(args->eid);
 
@@ -38,7 +35,6 @@ int perform_sed_logic(int fd, ShowArgs *args) {
         return ERR_DB_EVENT_NOT_FOUND;
     }
 
-    // Copiar dados
     strcpy(uid, ev->owner_uid);
     strcpy(title, ev->title);
     strcpy(date, ev->date);
@@ -50,8 +46,6 @@ int perform_sed_logic(int fd, ShowArgs *args) {
 
     sprintf(filepath, "event_files/%s", fname);
     
-    // Abrir ficheiro e verificar stats DENTRO do mutex
-    // Isto evita "Race Conditions" (ex: ficheiro apagado entre o find e o open)
     file_fd = open(filepath, O_RDONLY);
     if (file_fd < 0) {
         pthread_mutex_unlock(&state_lock);
@@ -68,12 +62,7 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     }
 
     pthread_mutex_unlock(&state_lock); 
-    // --- FIM DA ZONA CRÍTICA ---
-
-
-    // --- 2. ENVIAR CABEÇALHO ---
-    // Protocolo: RSE OK UID title date time max reserved Fname Fsize data
-    // Nota: Deixar espaço " " no fim para separar o Fsize dos dados binários
+    
     snprintf(header, sizeof(header), "RSE OK %s %s %s %s %d %d %s %ld ", 
              uid, title, date, time, max_seats, reserved, original_fname, st.st_size);
 
@@ -82,27 +71,20 @@ int perform_sed_logic(int fd, ShowArgs *args) {
         return ERR_SOCKET_WRITE;
     }
 
-    // --- 3. ENVIAR FICHEIRO (Loop Robusto com sendfile) ---
-    // É aqui que fazemos "igual ao safe": garantimos que tudo segue
-    
-    off_t offset = 0;          // Onde começamos a ler no ficheiro
-    size_t remain = st.st_size; // Quantos bytes faltam enviar
+    off_t offset = 0;           // Where to start reading from
+    size_t remain = st.st_size; // How many bytes remain to send
 
     while (remain > 0) {
-        // sendfile(out_fd, in_fd, offset_ptr, count)
-        // O offset é atualizado automaticamente pelo kernel
         ssize_t sent = sendfile(fd, file_fd, &offset, remain);
 
         if (sent <= 0) {
-            // Se der erro ou 0 (EOF prematuro)
             if (sent < 0) perror("[SED] Sendfile error");
-            break; // Sai do loop e fecha
+            break; 
         }
 
-        remain -= sent; // Atualiza o que falta
+        remain -= sent;
     }
 
-    // Validação final (Opcional, mas boa para debug)
     if (remain > 0) printf("[SED] Error: Incomplete transfer. Remaining: %ld bytes\n", remain);
     else send_tcp_response(fd, "\n");
 
@@ -110,7 +92,6 @@ int perform_sed_logic(int fd, ShowArgs *args) {
     return 0;
 }
 
-// --- HANDLER PRINCIPAL ---
 int handle_sed(int fd) {
     ShowArgs args;
     int status = read_validate_sed(fd, &args);

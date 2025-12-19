@@ -3,17 +3,26 @@
 
 #include "constants.h"
 
-// TODO REVER ISTO TUDO
-
-// 1. A Super Struct (Config + Sockets + Select Sets)
+/**
+ * @brief Global server settings and network infrastructure.
+ * * Contains port configurations, socket file descriptors, and the 
+ * file descriptor sets used by the select() system call.
+ */
 extern ServerSettings settings;
 
-// 2. Base de Dados (Listas Ligadas + Trinco Global)
-// (Isto é global porque a lógica de negócio precisa de aceder a isto em todo o lado)
+/**
+ * @brief Global server state and database protection.
+ * * server_state: Holds the heads of the User and Event linked lists.
+ * state_lock: Global mutex used to synchronize access to the linked lists across worker threads.
+ */
 extern ServerState server_state;
 extern pthread_mutex_t state_lock; 
 
-// 3. Flag de Paragem do Servidor (Sinal)
+/**
+ * @brief Server shutdown control flag.
+ * * A thread-safe atomic flag set by signal handlers (e.g., SIGINT) 
+ * to initiate a graceful shutdown of the event loop.
+ */
 extern volatile sig_atomic_t stop_server;
 
 #endif // __GLOBALS_H__

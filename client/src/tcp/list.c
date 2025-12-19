@@ -37,7 +37,7 @@ int handle_list(const char *input) {
 int list_events() {
     int fd;
     char response[TCP_CHUNK_SIZE];
-    int status;
+    int status = NO_ERR;
     const char *tcp_request = "LST\n";
     
     // Variables for parsing loop

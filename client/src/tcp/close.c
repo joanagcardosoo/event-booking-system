@@ -14,7 +14,7 @@
  */
 int handle_close(const char *input) {
     char eid[EID_LENGTH + 1];
-    int status;
+    int status = NO_ERR;
 
     status = parse_close(input, eid);
     if (status) return status;
@@ -41,7 +41,7 @@ int close_event(const char* eid) {
     int fd;
     char response[TCP_CHUNK_SIZE];
     char tcp_header[TCP_CHUNK_SIZE];   
-    int status;
+    int status = NO_ERR;
 
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
 

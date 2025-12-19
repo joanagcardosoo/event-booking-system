@@ -2,46 +2,45 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-
-// --- 2. PARSING E VALIDAÇÃO ---
+/**
+ * @brief Reads and validates the arguments of the Reserve (RID) TCP command.
+ *
+ * This function parses the RID request from the TCP stream and enforces
+ * strict protocol-level validation on all arguments:
+ * - UID must be exactly UID_LENGTH numeric characters.
+ * - Password must be exactly PASS_LENGTH alphanumeric characters.
+ * - EID must be exactly EID_LENGTH numeric characters.
+ * - Seats must be a numeric value in the range [1, 999].
+ *
+ * @param fd TCP socket file descriptor.
+ * @param args Pointer to a ReserveArgs structure to store parsed values.
+ * @return NO_ERR on success, or ERR_SOCKET_READ / ERR_PROTO_FORMAT on failure.
+ */
 int read_validate_rid(int fd, ReserveArgs *args) {
-    char seats_str[10]; // Buffer temporário para ler o número de pessoas
+    char seats_str[MAX_SEATS_STR];
 
-    // Leitura sequencial do TCP stream
-    // Protocolo: RID UID password EID seats\n [cite: 235]
-    
-    // Ler UID (termina com espaço)
     if (read_until(fd, args->uid, sizeof(args->uid), " ") <= 0) return ERR_SOCKET_READ;
-    
-    // Ler Password (termina com espaço)
     if (read_until(fd, args->pass, sizeof(args->pass), " ") <= 0) return ERR_SOCKET_READ;
-    
-    // Ler EID (termina com espaço)
     if (read_until(fd, args->eid, sizeof(args->eid), " ") <= 0) return ERR_SOCKET_READ;
-
-    // Ler seats (termina com \n)
     if (read_until(fd, seats_str, sizeof(seats_str), "\n") <= 0) return ERR_SOCKET_READ;
 
-    // --- Validações de Formato ---
-
-    // A. UID (6 digitos)
+    // UID (6 digits)
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
         return ERR_PROTO_FORMAT;
     }
 
-    // B. Password (8 alfanuméricos)
+    // Password (8 alphanumeric)
     if (strlen(args->pass) != PASS_LENGTH) return ERR_PROTO_FORMAT;
     for (int i=0; i<PASS_LENGTH; i++) {
         if (!isalnum(args->pass[i])) return ERR_PROTO_FORMAT;
     }
 
-    // C. EID (3 digitos)
+    // EID (3 digits)
     if (strlen(args->eid) != EID_LENGTH || strspn(args->eid, NUMERIC) != EID_LENGTH) {
         return ERR_PROTO_FORMAT;
     }
 
-    // D. seats (Número entre 1 e 999) [cite: 237]
-    // Primeiro verificamos se é numérico
+    // Seats (1-999)
     if (strspn(seats_str, NUMERIC) != strlen(seats_str)) return ERR_PROTO_FORMAT;
     args->seats = atoi(seats_str);
     if (args->seats < 1 || args->seats > 999) return ERR_PROTO_FORMAT;
@@ -49,8 +48,27 @@ int read_validate_rid(int fd, ReserveArgs *args) {
     return NO_ERR;
 }
 
-
-// --- 3. LÓGICA DE NEGÓCIO ---
+/**
+ * @brief Executes the business logic for the Reserve (RID) command.
+ *
+ * This function validates the user, event, and availability state before
+ * attempting to create a reservation. Validation steps (in order):
+ * 1. User must exist and be logged in.
+ * 2. User password must match.
+ * 3. Event must exist.
+ * 4. Event must not be closed.
+ * 5. Event must not have occurred in the past.
+ * 6. Event must not be completely sold out.
+ * 7. Requested seats must not exceed available capacity.
+ *
+ * If all checks pass, a reservation is added to both the event and the user's
+ * reservation history. The response includes the number of available seats
+ * if the request is rejected due to insufficient availability.
+ *
+ * @param fd TCP socket file descriptor.
+ * @param args Pointer to a validated ReserveArgs structure.
+ * @return NO_ERR on success, or a specific reserve-related error code.
+ */
 int perform_rid_logic(int fd, ReserveArgs *args) {
     char response[64];
     int status = NO_ERR;
@@ -60,70 +78,54 @@ int perform_rid_logic(int fd, ReserveArgs *args) {
     User *u = db_find_user(args->uid);
     Event *ev = db_find_event(args->eid);
 
-    // 1. Validar Utilizador e Login
     if (!u) {
-        // Se user não existe, tratamos como não logado (NLG) neste contexto ou erro genérico
-        // O enunciado diz explicitamente: "NLG if user was not logged in" [cite: 240]
         strcpy(response, "RRI NLG\n");
         status = ERR_RID_NLG;
     }
     else if (!u->logged_in) {
-        // "NLG if user was not logged in" [cite: 240]
         strcpy(response, "RRI NLG\n");
         status = ERR_RID_NLG;
     }
     else if (strcmp(u->password, args->pass) != 0) {
-        // "WRP if password is incorrect" [cite: 248]
         strcpy(response, "RRI WRP\n");
         status = ERR_RID_WRP;
     }
 
-    // 2. Validar Evento e Estado
     else if (!ev) {
-        // "NOK if event EID is not active" (assumimos que não existir = não ativo) [cite: 239]
         strcpy(response, "RRI NOK\n");
         status = ERR_RID_NOK;
     }
     else if (ev->closed) {
-        // "CLS if the event is closed" [cite: 242]
         strcpy(response, "RRI CLS\n");
         status = ERR_RID_CLS;
     }
     else {
-        // Verificar Data (PST)
         int dd, mm, yyyy, hh, min;
         sscanf(ev->date, "%d-%d-%d", &dd, &mm, &yyyy);
         sscanf(ev->time, "%d:%d", &hh, &min);
 
         if (check_date_is_future(dd, mm, yyyy, hh, min) == ERR_DATE_IN_PAST) {
-            // "PST if the event's date has passed" [cite: 247]
             strcpy(response, "RRI PST\n");
             status = ERR_RID_PST;
         }
         else if (ev->reserved_seats >= ev->max_seats) {
-            // "SLD if the event is sold out" [cite: 243]
             strcpy(response, "RRI SLD\n");
             status = ERR_RID_SLD;
         }
         else {
-            // 3. Verificar Lotação para a Quantidade Pedida (REJ)
             int available = ev->max_seats - ev->reserved_seats;
             
             if (args->seats > available) {
-                // "REJ if reservation was rejected... reply also includes number of remaining seats" [cite: 244, 245]
                 snprintf(response, sizeof(response), "RRI REJ %d\n", available);
                 status = ERR_RID_REJ;
             }
             else {
-                // 4. SUCESSO: Efetuar Reserva
-                // Chamamos a função atualizada que insere no Evento e no User (LIFO)
                 if (db_add_reservation(ev, u, args->seats) == 0) {
-                    // "ACC if the reservation can be fulfilled" [cite: 241]
                     strcpy(response, "RRI ACC\n");
                     status = NO_ERR;
                 } else {
-                    // Caso raro (malloc fail)
-                    strcpy(response, "ERR\n"); // Erro genérico
+                    // Rare malloc failure case
+                    strcpy(response, "ERR\n");
                     status = ERR_MALLOC_FAIL;
                 }
             }
@@ -139,22 +141,29 @@ int perform_rid_logic(int fd, ReserveArgs *args) {
     return status;
 }
 
-
-// --- 4. HANDLER PRINCIPAL ---
+/**
+ * @brief Main handler for the Reserve (RID) TCP command.
+ *
+ * This function orchestrates the reservation workflow:
+ * 1. Parses and validates protocol arguments.
+ * 2. Executes the business logic if parsing succeeds.
+ *
+ * On protocol errors, a generic "ERR" is sent before returning.
+ *
+ * @param fd TCP socket file descriptor.
+ * @return NO_ERR on success, or an error code propagated from lower layers.
+ */
 int handle_rid(int fd) {
     ReserveArgs args;
-    int status;
+    int status = NO_ERR;
 
-    // FASE 1: Parser
     status = read_validate_rid(fd, &args);
     if (status != NO_ERR) {
-        // Sintaxe incorreta retorna ERR no status field [cite: 263]
         send_tcp_response(fd, "ERR\n");
         return status;
     }
 
     log_tcp_request(fd, "RID", args.uid);
 
-    // FASE 2: Lógica
     return perform_rid_logic(fd, &args);
 }

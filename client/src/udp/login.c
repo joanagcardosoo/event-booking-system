@@ -14,12 +14,12 @@
 int handle_login(const char *input) {
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
-    int status;
+    int status = NO_ERR;
 
     if (LOGGED_IN) return ERR_ALREADY_LOGGED_IN;
 
     // Parse input to extract UID and password
-    status = parse_login(input, uid, password); // TODO VERIFICAR SE ELE  N ESTÁ JA LOGGED IN
+    status = parse_login(input, uid, password);
     if (status) return status;
 
     return login(uid, password);
@@ -37,9 +37,9 @@ int handle_login(const char *input) {
  * @return 0 on success, or an error code (ERR_UNKNOWN_SERVER_REPLY, etc.).
  */
 int login(const char *uid, const char *password) {
-    char udp_message[21]; // 21 = "LIN " + UID + " " + password + "\n" + "\0" // TODO METER ESTAS COISAS COMO CONSTANTES
-    char udp_response[NET_BUFFER_SIZE]; // TODOS METER TAMANHO DA RESPOSTA DO SERVER
-    int status;
+    char udp_message[UDP_MESSAGE_SIZE];
+    char udp_response[NET_BUFFER_SIZE];
+    int status = NO_ERR;
     char resp[4]; // Para "OK", "REG", "NOK"
 
     // Prepare "LIN UID password" request
@@ -55,8 +55,7 @@ int login(const char *uid, const char *password) {
 
     // Handle response status
     if (strcmp(resp, "OK") == 0) {
-        printf("Successful login.\n"); // TODO criar um messages.c e meter todas as mensagens lá,
-        // ou mesmo um messages.h com defines de strings
+        printf("Successful login.\n");
         strcpy(UID, uid);
         strcpy(PASSWORD, password);
         LOGGED_IN = TRUE;
@@ -67,11 +66,8 @@ int login(const char *uid, const char *password) {
         strcpy(PASSWORD, password);
         LOGGED_IN = TRUE;
     } 
-    else if (strcmp(resp, "NOK") == 0)
-        printf("Incorrect password.\n");
-        // isto é WRONG PASSWORD TODO, meter no errors. ATÉ POSSO VERIFICAR ESTE ERRO NO MEU PROPRIO CLIENT GUARDANDO AS CREDENCIAIS EM QUE ESTOU LOGADO TODO
-    else 
-        return ERR_UNKNOWN_SERVER_REPLY;
+    else if (strcmp(resp, "NOK") == 0) printf("Incorrect password.\n");
+    else return ERR_UNKNOWN_SERVER_REPLY;
 
     return 0;
 }

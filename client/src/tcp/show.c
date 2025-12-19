@@ -14,7 +14,7 @@
  */
 int handle_show(const char *input) {
     char eid[EID_LENGTH + 1];
-    int status;
+    int status = NO_ERR;
 
     // Parse input to extract EID
     status = parse_show(input, eid);
@@ -39,9 +39,9 @@ int handle_show(const char *input) {
  */
 int show_event(const char *eid) {
     int fd;
-    int status;
+    int status = NO_ERR;
     char tcp_header[TCP_CHUNK_SIZE];
-    char token[128]; // TODO MUDAR ESTE 128 PARA UMA CONSTANTE, OU VER SE QUERO ISTO OU SE PD SER MAIS PEQUENO
+    char token[128];
     const char *delimiters;
 
     // Connect to Server
@@ -97,7 +97,6 @@ int show_event(const char *eid) {
     int total, reserved;
     long fsize;
 
-    // Sequential reading using read_until TODO THIS IS VERY UGLY SEE IF I CAN MAKE IT PRETTIER
     if ((status = read_until(fd, uid, sizeof(uid), delimiters))) {close(fd); return status;}
     if ((status = read_until(fd, name, sizeof(name), delimiters))) {close(fd); return status;}
     if ((status = read_until(fd, date, sizeof(date), delimiters))) {close(fd); return status;}
@@ -111,7 +110,7 @@ int show_event(const char *eid) {
     fsize = atol(token);
 
     // Download Event File
-    status = download_file_from_socket(fd, fname, fsize); // TODO QUERO QUE O FILE SEJA DOWNLOADED PRA MESMA PASTA ONDE O CLIENTE ESTÁ A CORRER OU CRIAR UMA NOVA PASTA PRA METER OS FICHEIROS DO SHOW PERGUNTAR AO BRANQUINHO
+    status = download_file_from_socket(fd, fname, fsize);
     close(fd);
     if (status != 0) return status;
 

@@ -1,17 +1,18 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <errno.h>
-#include <sys/socket.h>
-
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-// --- ENVIAR RESPOSTA TCP ---
-// Garante que envia a mensagem toda (loop de escrita)
-// NÃO USA MUTEX (Cada thread tem o seu socket exclusivo)
+/**
+ * @brief Writes a complete message to the TCP socket, ensuring all bytes are sent.
+ *
+ * This function handles partial writes and EINTR interruptions by looping until
+ * the entire message has been written to the socket. Each worker thread has
+ * exclusive access to its client socket, so no mutex is required.
+ *
+ * @param client_fd TCP socket file descriptor.
+ * @param message Null-terminated string to send.
+ * @return 0 on success, -1 on socket error.
+ */
 int send_tcp_response(int client_fd, const char *message) {
     size_t len = strlen(message);
     size_t total_written = 0;
@@ -21,7 +22,7 @@ int send_tcp_response(int client_fd, const char *message) {
         ssize_t bytes_written = write(client_fd, ptr, len - total_written);
         
         if (bytes_written < 0) {
-            if (errno == EINTR) continue; // Interrompido por sinal, tentar de novo
+            if (errno == EINTR) continue; // Signal interrupted
             perror("[TCP] Error writing to socket");
             return -1;
         }
@@ -35,95 +36,108 @@ int send_tcp_response(int client_fd, const char *message) {
     return 0;
 }
 
-// --- LER DO SOCKET ATÉ DELIMITADOR ---
-// Lê byte a byte até encontrar um delimitador (ex: ' ' ou '\n')
-// Essencial para separar "CRE" de "TopGun"
+/**
+ * @brief Reads from socket byte-by-byte until a delimiter is encountered.
+ *
+ * This function is essential for protocol parsing: it reads the next token
+ * (e.g., "CRE", "123456") by stopping at the first occurrence of a delimiter
+ * character (e.g., space, newline).
+ *
+ * Behavior on buffer full:
+ * - If the buffer is filled before a delimiter is found, the next byte is read
+ *   and checked. If it is a delimiter, success is returned (token fit exactly).
+ *   If not, overflow is detected and -1 is returned.
+ *
+ * Handles EINTR (signal interruptions) gracefully by retrying.
+ *
+ * @param fd Socket file descriptor to read from.
+ * @param buffer Buffer to store the token (without the delimiter).
+ * @param size Size of the buffer (must include space for null terminator).
+ * @param delimiters String containing delimiter characters (e.g., " \n\r").
+ * @return Number of bytes read (0-based token length) on success,
+ *         0 on EOF, -1 on error or buffer overflow.
+ */
 int read_until(int fd, char *buffer, int size, char *delimiters) {
     int i = 0;
     char c;
     int n;
 
-    // 1. Ler até encher o buffer ou encontrar delimitador
     while (i < size - 1) { 
         n = read(fd, &c, 1);
 
         if (n == 1) {
-            // Se encontrarmos o delimitador, terminamos com sucesso
+            // If we found a delimiter, end the token
             if (strchr(delimiters, c) != NULL) {
                 buffer[i] = '\0';
                 return i; 
             }
-            // Se não, guardamos o caracter
+            // If not, store the character
             buffer[i++] = c;
         } 
-        else if (n == 0) return 0; // EOF (Ligação fechada)
+        else if (n == 0) return 0; // EOF (closed socket)
         else {
-            if (errno == EINTR) continue; // Sinal interrompeu, tentar de novo
-            return -1; // Erro real
+            if (errno == EINTR) continue; // Signal interrupted
+            return -1;
         }
     }
 
-    // 2. O Buffer encheu (i == size - 1). 
-    //    Temos de verificar se o PRÓXIMO caracter é o delimitador.
-    //    Se for, está tudo bem (a string cabia à justa).
-    //    Se não for, a string é demasiado grande para o buffer.
+    // The buffer is full, read one more character
+    // If it's a delimiter, return success
 
     n = read(fd, &c, 1);
 
     if (n == 1) {
         if (strchr(delimiters, c) != NULL) {
-            // SUCESSO! Era mesmo o delimitador.
-            // Consumimos o delimitador do socket e retornamos a string limpa.
             buffer[i] = '\0';
             return i;
-        } else {
-            // ERRO! O caracter lido NÃO é um delimitador.
-            // Significa que o token é maior que o buffer (Overflow).
-            // Opcional: Podes querer consumir o resto do lixo ou fechar a conexão.
-            // Aqui retornamos erro para o handler fechar a conexão.
-            return -1; 
-        }
-    } else {
-        // EOF ou Erro ao tentar ler o delimitador final
-        return (n == 0) ? 0 : -1;
-    }
+        } else return -1; // If we got here it means the token is too large for the buffer
+    } else return (n == 0) ? 0 : -1;
 }
 
-// --- NOVA FUNÇÃO AUXILIAR: LER SOCKET E GRAVAR NO DISCO ---
-// Retorna 0 em sucesso, -1 em erro // TODO VERIFICAR ISTO Q FOI O CHAT Q FEZ
+/**
+ * @brief Receives a file from the TCP socket and saves it to disk.
+ *
+ * This function reads exactly 'file_size' bytes from the socket and writes them
+ * to the specified file path in binary mode. Data is transferred in chunks
+ * (TCP_CHUNK_SIZE) to avoid excessive memory usage during large transfers.
+ *
+ * Security: The function validates that the file size does not exceed
+ * EVENT_FILE_MAX_SIZE (10 MB). If the transfer fails at any point,
+ * the incomplete file is deleted (unlink).
+ *
+ * @param socket_fd Socket file descriptor to read from.
+ * @param filename Path to the target file on disk.
+ * @param file_size Expected number of bytes to read and write.
+ * @return 0 on success, -1 on error (file too large, open failure, I/O error).
+ */
 int receive_and_save_file(int socket_fd, char *filename, int file_size) {
     
-    // 1. Validação de Segurança
-    if (file_size > EVENT_FILE_MAX_SIZE) { // 10MB [cite: 260]
+    if (file_size > EVENT_FILE_MAX_SIZE) { // 10MB
         printf("[Security] File too big: %d bytes\n", file_size);
         return -1;
     }
 
-    // 2. Abrir ficheiro para escrita binária ("wb")
-    // O enunciado diz para guardar com o nome "Fname" 
     FILE *fp = fopen(filename, "wb");
     if (!fp) {
         perror("[File] Cannot open file to save upload");
         return -1;
     }
 
-    // 3. Ler do Socket e Escrever no Ficheiro em blocos
-    char buffer[TCP_CHUNK_SIZE]; // Buffer temporário de 4KB TODO VER SE N QUERO METER AQUI A CONSTANTE TCP_CHUNK_SIZE
+    char buffer[TCP_CHUNK_SIZE];
     int remaining = file_size;
     
     while (remaining > 0) {
-        // Ler no máximo o tamanho do buffer ou o que falta
+        // Read at most the buffer size or what remains
         int to_read = (remaining < (int)sizeof(buffer)) ? remaining : (int)sizeof(buffer);
         
         ssize_t n = read(socket_fd, buffer, to_read);
         if (n <= 0) {
             if (n < 0 && errno == EINTR) continue;
             fclose(fp);
-            unlink(filename); // Apagar ficheiro incompleto
+            unlink(filename);
             return -1;
         }
 
-        // Escrever no disco
         if (fwrite(buffer, 1, n, fp) != (size_t)n) {
             perror("[File] Write error");
             fclose(fp);
@@ -138,27 +152,29 @@ int receive_and_save_file(int socket_fd, char *filename, int file_size) {
     return 0;
 }
 
-
-
-// --- DISPATCHER TCP ---
-// No TCP, lemos primeiro o comando (3 letras) e depois passamos o controlo
-// para a função específica ler o resto do socket.
+/**
+ * @brief Dispatches incoming TCP requests to the appropriate command handler.
+ *
+ * This function reads the command code (e.g., "CRE", "CLS") from the TCP stream,
+ * decodes it, and routes the request to the corresponding handler function
+ * (handle_cre, handle_cls, etc.). If the command is invalid, an "ERR" response
+ * is sent and -1 is returned.
+ *
+ * Each handler is responsible for parsing remaining protocol arguments,
+ * validating data, executing business logic, and sending protocol responses.
+ *
+ * @param client_fd TCP socket file descriptor.
+ * @return 0 on success, -1 on parsing error or unknown command.
+ */
 int process_tcp_request(int client_fd) {
-    // 1. Buffer de segurança (10 bytes chega para ler "CRE", "HELP", "CREAA")
+    // Secure buffer to read command
     char command_buf[10];
     int status = NO_ERR;
 
-    // 2. Ler o primeiro token (até encontrar espaço, enter ou encher o buffer)
-    // " \n\r" garante compatibilidade com Linux e Windows/Telnet
+    // Reads the first token until space or newline
+    // " \n\r" grants compatibility with windows and linux clients
     status = read_until(client_fd, command_buf, sizeof(command_buf), " \n\r");
-    // TODO TRATAR ERROS AQUI
-    // 3. Verificação de Erros de Leitura
-    if (status <= 0) {
-        // status == 0: Cliente fechou conexão (EOF)
-        // status == -1: Erro no socket TODO LIDAR COM ERROS
-        // Em ambos os casos, retornamos -1 para a thread fechar o socket.
-        return -1; 
-    }
+    if (status <= 0) return -1; 
 
     CommandCode cmd = get_tcp_command(command_buf);
 
@@ -173,17 +189,30 @@ int process_tcp_request(int client_fd) {
         default:
             log_tcp_request(client_fd, command_buf, NULL);
             send_tcp_response(client_fd, "ERR\n");
-            return -1; // ERRO DE COMANDO DESCONHECIDO
+            return -1;
     }
 }
 
+/**
+ * @brief Logs incoming TCP requests with command, peer IP, port, and optional UID.
+ *
+ * This function is called at the beginning of request processing to provide
+ * debugging and monitoring information. It extracts the peer's IP address and port
+ * using getpeername() and prints them along with the command code and UID.
+ *
+ * Logging only occurs if verbose_mode is enabled in settings.
+ *
+ * @param fd TCP socket file descriptor.
+ * @param command Null-terminated command code string (e.g., "CRE", "LST").
+ * @param uid Optional UID associated with the request, or NULL if not applicable.
+ */
 void log_tcp_request(int fd, const char *command, const char *uid) {
     if (!settings.verbose_mode) return;
 
     struct sockaddr_in addr;
     socklen_t len = sizeof(addr);
     
-    // Obter IP e Porto do socket conectado
+    // Obtain peer IP and port
     if (getpeername(fd, (struct sockaddr *)&addr, &len) == -1) {
         printf("[REQUEST TCP] %s | UID: %s | (Unknown Peer)\n", command, uid ? uid : "N/A");
         return;
@@ -192,10 +221,18 @@ void log_tcp_request(int fd, const char *command, const char *uid) {
     char ip_str[INET_ADDRSTRLEN];
     inet_ntop(AF_INET, &addr.sin_addr, ip_str, sizeof(ip_str));
 
-    printf("[REQUEST TCP] %s from %s:%d | UID: %s\n", command, ip_str, ntohs(addr.sin_port), uid ? uid : "N/A"); // N/A usado para comandos sem UID (tipo LST)
+    printf("[REQUEST TCP] %s from %s:%d | UID: %s\n", command, ip_str, ntohs(addr.sin_port), uid ? uid : "N/A");
 }
 
-// --- MAPPER DE COMANDOS ---
+/**
+ * @brief Maps a command code string to its corresponding CommandCode enum value.
+ *
+ * This function performs a simple string-to-enum mapping for all valid TCP commands
+ * (CRE, CLS, LST, SED, RID, CPS). Unknown command codes return CMD_UNKNOWN.
+ *
+ * @param code_str Null-terminated command code string (e.g., "CRE").
+ * @return CommandCode enum value corresponding to the string, or CMD_UNKNOWN.
+ */
 CommandCode get_tcp_command(const char *code_str) {
     if (strcmp(code_str, "CRE") == 0) return CMD_CRE;
     if (strcmp(code_str, "CLS") == 0) return CMD_CLS;

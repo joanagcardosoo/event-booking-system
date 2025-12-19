@@ -3,19 +3,18 @@
 #include "../../include/globals.h"
 
 /**
- * @brief Handles the validation and execution of the 'myevents' (or 'mye') command.
+ * @brief Validates and executes the 'myevents' (or 'mye') command.
  *
- * This function ensures the command input matches the accepted keywords and
- * then delegates the listing logic to the core myevents() function.
+ * Verifies if the command keyword is valid before delegating the listing 
+ * logic to the core myevents() function.
  *
- * @param input The full command string entered by the user.
- * @return 0 on success, or ERR_TOO_MANY_ARGS if the input is malformed.
+ * @param input The command string entered by the user.
+ * @return 0 on success, or ERR_TOO_MANY_ARGS if the keyword is unknown.
  */
 int handle_myevents(const char *input) {
+    // Check for both full and short command versions
     if (strcmp(input, "myevents") != 0 && strcmp(input, "mye") != 0) 
-        return ERR_TOO_MANY_ARGS; 
-    // TODO para todos verificar oq acontece se escrever um espaço por exemplo
-    // "mye " deve dar erro de too many args???
+        return ERR_TOO_MANY_ARGS;
 
     return myevents();
 }
@@ -23,68 +22,67 @@ int handle_myevents(const char *input) {
 /**
  * @brief Retrieves and lists all events created by the logged-in user via UDP.
  *
- * This function performs the following steps:
- * 1. Checks local login status.
- * 2. Sends the "LME UID password\n" request to the Event Server.
- * 3. Parses the UDP response header ("RME status").
- * 4. Iterates through the returned list of events (EIDs and states).
- * 5. Displays each event and its current status to the user.
+ * Communicates with the Event Server to fetch ownership data.
+ * The process includes:
+ * 1. Checking local session status.
+ * 2. Sending the "LME UID password\n" request.
+ * 3. Parsing the server status (OK, NOK, NLG, WRP).
+ * 4. Iterating through the event list and displaying states.
  *
- * @return 0 on success, or a specific error code (ERR_NOT_LOGGED_IN, ERR_WRONG_PASSWORD, etc.).
+ * @return 0 on success, or a specific error code for network or protocol failures.
  */
 int myevents() {
-    char udp_message[21];
-    char udp_response[NET_BUFFER_SIZE]; //todo mudar tamanho, tem que ser algo grande e meter no constants.h
-    int status; //TODO meter = NO_ERR; EM TODOS
+    char udp_message[UDP_MESSAGE_SIZE];
+    char udp_response[NET_BUFFER_SIZE];
+    int status = NO_ERR;
     char *token;
     char *eid;
     char *state;
 
+    // Ensure the user is logged in locally before sending request
     if (!LOGGED_IN) return ERR_NOT_LOGGED_IN;
-    // este not logged in nao é necessario pq o server ja trata disso
-    // mas quero perguntar ao branquinho se mais vale ter isto aqui para
-    // evitar mandar mensagens desnecessarias ao server ou se basta ter no server
-    // , isto para todos os comandos em que faço verificacoes antes de enviar pro server
-    // se for pra verificar aqui ver tb se a password e o uid estao correctos TODO
-    // O BRAQNUINHO DISSE QUE PODIA SER FEITO NOS DOIS LADOS,  NAO HA RAZAO PRA NAO VERIFICAR
+    
+    // Format LME request according to protocol
     snprintf(udp_message, sizeof(udp_message), "LME %s %s\n", UID, PASSWORD);
 
+    // Send UDP request and wait for response
     status = send_udp_message(ESIP, ESPORT, udp_message, udp_response, sizeof(udp_response));
     if (status) return status;
 
-    // Parse da resposta do servidor TODO meter no parser.c????
-    // O primeiro token é o código de resposta ("RME")
+    // Parse the server response header
+    // The first token must be the reply code "RME"
     token = strtok(udp_response, " \n"); 
     if (token == NULL || strcmp(token, "RME") != 0) {
         return ERR_UNKNOWN_SERVER_REPLY;
     }
 
-    // O segundo token é o status (ex: "OK", "NOK")
+    // The second token is the operation status code
     token = strtok(NULL, " \n");
     if (token == NULL) return ERR_UNKNOWN_SERVER_REPLY;
 
-    // Tratar do status
+    // Handle protocol-specific status replies
     if (strcmp(token, "NOK") == 0) {
         printf("You have not created any events.\n");
         return 0;
-    } // Meter aqui uma message no return TODO 
+    }
     else if (strcmp(token, "NLG") == 0) return ERR_NOT_LOGGED_IN;
     else if (strcmp(token, "WRP") == 0) return ERR_WRONG_PASSWORD;
     else if (strcmp(token, "OK") != 0) return ERR_UNKNOWN_SERVER_REPLY; 
 
-    // Se chegámos aqui, o status é "OK". Vamos fazer o parse da lista.
+    // If status is "OK", proceed to parse the event list
     
-    // O próximo token é o EID do primeiro evento (ou NULL se a lista estiver vazia)
+    // Attempt to read the first pair (EID and state)
     eid = strtok(NULL, " \n");
     state = strtok(NULL, " \n");
 
     printf("Events created by you:\n");
     
-    // Loop continua enquanto conseguirmos ler um par (EID e state)
+    // Loop through all received pairs in the streaming response
     while (eid != NULL && state != NULL) {
+        // Display event ID and translate the numeric state to a string
         printf("  - Event %s: %s\n", eid, state_to_string(state));
         
-        // Pede os próximos dois tokens
+        // Read the next pair
         eid = strtok(NULL, " \n");
         state = strtok(NULL, " \n");
     }

@@ -15,7 +15,7 @@
 int handle_reserve(const char *input) {
     char eid[EID_LENGTH + 1];
     int seats;
-    int status;
+    int status = NO_ERR;
 
     status = parse_reserve(input, eid, &seats);
     if (status != 0) return status;
@@ -40,7 +40,7 @@ int handle_reserve(const char *input) {
  */
 int reserve_event(const char *eid, int seats) {
     int fd;
-    int status;
+    int status = NO_ERR;
     char response[TCP_CHUNK_SIZE];
     char request[TCP_CHUNK_SIZE];
     char *token;

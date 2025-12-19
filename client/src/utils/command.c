@@ -14,8 +14,7 @@
  */
 CommandCode get_command_code(const char *command_str) {
     
-    char command_word[MAX_COMMAND_SIZE]; // Buffer para a palavra do comando
-    // TODO dar erro se o comando for maior que max command size, e faz isto pros outros max todos no projeto
+    char command_word[MAX_COMMAND_SIZE];
     if (sscanf(command_str, "%1023s", command_word) != 1)
         return CMD_UNKNOWN;
 
@@ -27,7 +26,7 @@ CommandCode get_command_code(const char *command_str) {
     if (strcmp(command_word, "list") == 0) return CMD_LIST;
     if (strcmp(command_word, "show") == 0) return CMD_SHOW;
     if (strcmp(command_word, "reserve") == 0) return CMD_RESERVE;
-    if (strcmp(command_word, "changePass") == 0) return CMD_CHANGEPASS; // O PASS TEM QUE TER O P MAIUSCULA ???? TODO, ja agr ver se os outros comandos todos sao case sensitive ou nao
+    if (strcmp(command_word, "changePass") == 0) return CMD_CHANGEPASS;
     if (strcmp(command_word, "myevents") == 0 || strcmp(command_word, "mye") == 0) return CMD_MYEVENTS;
     if (strcmp(command_word, "myreservations") == 0 || strcmp(command_word, "myr") == 0) return CMD_MYRESERVATIONS;
     if (strcmp(command_word, "help") == 0) return CMD_HELP;
@@ -50,7 +49,7 @@ CommandCode get_command_code(const char *command_str) {
  */
 int process_command(CommandCode command, const char *input) {
     
-    int status = NO_ERR; // TODO TORNAR O STATUS NUM GLOBAL
+    int status = NO_ERR;
 
     switch (command) {
         case CMD_LOGIN:

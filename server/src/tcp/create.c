@@ -2,18 +2,40 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em si
+/**
+ * @brief Main handler for the Create Event (CRE) TCP command.
+ *
+ * This function orchestrates the entire event creation workflow:
+ * 1. Parses all protocol arguments (UID, password, name, date, time, attendees, filename, file size).
+ * 2. Validates format of each argument according to protocol rules.
+ * 3. Receives and temporarily saves the event description file.
+ * 4. Validates user existence and authentication.
+ * 5. Creates a new Event database entry with a generated EID.
+ * 6. Finalizes the file by renaming it from temp to permanent location.
+ * 7. Sends a protocol-compliant response to the client.
+ *
+ * Critical design choices:
+ * - File is saved to a temporary location (temp_<UID>_<PID>.dat) to ensure atomicity.
+ *   If any subsequent step fails, the temporary file is cleaned up (unlink).
+ * - File rename is the atomic commit point; only after rename succeeds is the event
+ *   considered created in the system.
+ * - Mutex protection wraps database operations and state modifications.
+ * - File I/O happens outside the mutex to avoid blocking other threads during large transfers.
+ *
+ * @param fd TCP socket file descriptor.
+ * @return 0 on success, or an error code (propagated to event_loop for logging).
+ */
+int handle_cre(int fd) {
     char uid[UID_LENGTH + 1];
     char pass[PASS_LENGTH + 1];
     char name[EVENT_NAME_LENGTH + 1];
     char date[DATE_LENGTH + 1];
     char time[TIME_LENGTH + 1];
-    char seats_str[10]; // TODO EU N QUERO Q ISTO SEJA 10 WTF MUDAR ISTO, METER CONSTANTE
+    char seats_str[MAX_SEATS_STR];
     char fname[EVENT_FNAME_LENGTH + 1];
-    char fsize_str[10]; // TODO EU N QUERO Q ISTO SEJA 10 WTF MUDAR ISTO, METER CONSTANTE
+    char fsize_str[MAX_FSIZE_STR];
     int status = NO_ERR;
 
-    // --- 1. PARSING DO PROTOCOLO (TCP) ---
     if (read_until(fd, uid, sizeof(uid), " ") <= 0) return ERR_SOCKET_READ;
     if (read_until(fd, pass, sizeof(pass), " ") <= 0) return ERR_SOCKET_READ;
     if (read_until(fd, name, sizeof(name), " ") <= 0) return ERR_SOCKET_READ;
@@ -28,7 +50,6 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
 
     log_tcp_request(fd, "CRE", uid);
 
-    // --- 2. VALIDAÇÃO DE FORMATO ---
     if (strlen(uid) != UID_LENGTH || strspn(uid, NUMERIC) != UID_LENGTH) {
         send_tcp_response(fd, "ERR\n");
         return ERR_PROTO_FORMAT;
@@ -54,9 +75,8 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return status;
     }
 
-    // --- 3. RECEÇÃO DO FICHEIRO (TEMPORÁRIO) ---
     char temp_filepath[64];
-    // Usamos UID + PID para garantir unicidade
+    // Save to temp file with UID and PID to ensure uniqueness across concurrent requests.
     sprintf(temp_filepath, "event_files/temp_%s_%d.dat", uid, getpid());
 
     status = receive_and_save_file(fd, temp_filepath, file_len);
@@ -65,12 +85,10 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return status;
     }
 
-    // --- 4. LÓGICA DE NEGÓCIO ---
     pthread_mutex_lock(&state_lock);
 
     User *u = db_find_user(uid);
 
-    // CASO 1: User não existe
     if (!u) {
         unlink(temp_filepath);
         pthread_mutex_unlock(&state_lock);
@@ -78,7 +96,6 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return ERR_DB_USER_NOT_FOUND;
     }
 
-    // CASO 2: Password errada
     if (strcmp(u->password, pass) != 0) {
         unlink(temp_filepath);
         pthread_mutex_unlock(&state_lock);
@@ -86,7 +103,6 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return ERR_DB_PASS_WRONG;
     }
 
-    // CASO 3: Criar evento
     char *ext = strrchr(fname, '.');
     if (!ext) ext = "";
 
@@ -96,7 +112,7 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
              "event_%03d%s", next_id, ext);
 
     Event *ev = db_create_event(name, final_filename, fname, date, time, uid, max_seats);
-    // NAO SEI COMO DAR ERROR HANDLING DISTO TODO
+
     if (!ev) {
         unlink(temp_filepath);
         pthread_mutex_unlock(&state_lock);
@@ -104,10 +120,10 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return ERR_DB_EVENT_LIMIT;
     }
 
-    // --- 5. FINALIZAÇÃO DO FICHEIRO ---
     char final_filepath[128];
     sprintf(final_filepath, "event_files/%s", final_filename);
 
+    // Atomic rename only after rename succeeds is the event truly created.
     if (rename(temp_filepath, final_filepath) != 0) {
         unlink(temp_filepath);
         pthread_mutex_unlock(&state_lock);
@@ -115,7 +131,6 @@ int handle_cre(int fd) { // TODO idealmente separar isto num parser e na func em
         return ERR_FILE_RENAME;
     }
 
-    // --- 6. RESPOSTA ---
     char response[128];
     sprintf(response, "RCE OK %s\n", ev->eid);
 

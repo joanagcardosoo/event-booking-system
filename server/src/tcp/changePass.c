@@ -18,14 +18,8 @@
  * @return 0 on success, or an error code (ERR_SOCKET_READ, ERR_PROTO_FORMAT).
  */
 int read_validate_cps(int fd, ChangePassArgs *args) {
-    // Ler UID (termina com espaço) // TODO USAR "STATUS"
     if (read_until(fd, args->uid, sizeof(args->uid), " ") <= 0) return ERR_SOCKET_READ;
-    
-    // Ler Old Password (termina com espaço)
     if (read_until(fd, args->old_pass, sizeof(args->old_pass), " ") <= 0) return ERR_SOCKET_READ;
-
-    // Ler New Password (termina com \n ou espaço se houver lixo, mas assumimos \n limpo pelo read_until)
-    // Nota: O protocolo diz que termina em \n 
     if (read_until(fd, args->new_pass, sizeof(args->new_pass), "\n") <= 0) return ERR_SOCKET_READ;
 
     if (strlen(args->uid) != UID_LENGTH || strspn(args->uid, NUMERIC) != UID_LENGTH) {
@@ -58,7 +52,6 @@ int read_validate_cps(int fd, ChangePassArgs *args) {
  * @param args Pointer to a validated ChangePassArgs structure.
  * @return 0 on success, or a specific change-password error code.
  */
-// --- 3. LÓGICA DE NEGÓCIO ---
 int perform_cps_logic(int fd, ChangePassArgs *args) {
     char response[64];
     int status = NO_ERR;
@@ -67,17 +60,16 @@ int perform_cps_logic(int fd, ChangePassArgs *args) {
 
     User *u = db_find_user(args->uid);
 
-    // CASO 1: User não existe 
     if (!u) {
         strcpy(response, "RCP NID\n");
         status = ERR_CHG_USER_NOT_FOUND;
     }
-    // CASO 2: User não logado 
+
     else if (!u->logged_in) {
         strcpy(response, "RCP NLG\n");
         status = ERR_CHG_NOT_LOGGED;
     }
-    // CASO 3: Password errada 
+
     else if (strcmp(u->password, args->old_pass) != 0) {
         strcpy(response, "RCP NOK\n");
         status = ERR_CHG_WRONG_PASS;
@@ -87,7 +79,6 @@ int perform_cps_logic(int fd, ChangePassArgs *args) {
         strcpy(response, "RCP OK\n");
         status = NO_ERR;
     }
-    // DAR OS RETURNS E OS UNLOCK LOGO TODO
     pthread_mutex_unlock(&state_lock);
 
     save_state();
@@ -112,7 +103,7 @@ int perform_cps_logic(int fd, ChangePassArgs *args) {
 
 int handle_cps(int fd) {
     ChangePassArgs args;
-    int status;
+    int status = NO_ERR;
 
     status = read_validate_cps(fd, &args);
     if (status != NO_ERR) {

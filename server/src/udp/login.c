@@ -19,21 +19,18 @@
  * @param buffer Full UDP message received from the client.
  * @return 0 on successful dispatch, or -1 if the message format is invalid.
  */
-// --- HANDLER LOGIN UDP ---
 int handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) { 
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
 
-    // Parse and validate UID and password from the received buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
         log_udp_request(addr, "LIN", NULL);
         send_udp_response(udp_fd, addr, len, "RLI ERR\n"); 
-        return -1; // TODO definir erros
+        return -1;
     }
 
     log_udp_request(addr, "LIN", uid);
 
-    // Delegate authentication and registration logic
     login(udp_fd, addr, len, uid, password);  
     return 0;
 }
@@ -64,12 +61,11 @@ int handle_lin(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  */
 void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
 
-    // Protect shared server state (users list)
     pthread_mutex_lock(&state_lock);
 
     User *user = db_find_user(uid);
 
-    // Case 1: User does not exist → register and log in
+    // User does not exist, create and log in
     if (user == NULL) {
         user = db_create_user(uid, password); 
         user->logged_in = 1;
@@ -79,7 +75,7 @@ void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char 
         return;
     }
 
-    // Case 2: User exists and password is correct
+    // User exists and password is correct
     else if (strcmp(user->password, password) == 0) {
         user->logged_in = 1;
         pthread_mutex_unlock(&state_lock);
@@ -88,7 +84,7 @@ void login(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char 
         return;
     }
 
-    // Case 3: User exists but password is incorrect
+    // User exists but password is incorrect
     else {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RLI NOK\n");

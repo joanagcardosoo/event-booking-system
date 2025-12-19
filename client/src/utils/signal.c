@@ -2,13 +2,6 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-/*
-void handle_sig(int sig) {
-    printf("\nSignal %d (%s) received. Exiting...\n", sig, strsignal(sig));
-    exit(0);
-    // TODO limpar as coisas todas antes de sair
-}*/
-
 /**
  * @brief Signal handler to ensure graceful shutdown of the client.
  * * This function intercepts system signals (like SIGINT), cleans up 

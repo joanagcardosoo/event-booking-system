@@ -10,7 +10,7 @@ EXEC = user
 OBJDIR = obj
 
 # 4. Ficheiros Fonte e Objeto
-# Encontra *todos* os ficheiros .c dentro da pasta 'src'
+# Encontra os ficheiros .c dentro da pasta 'src'
 SOURCES := $(shell find src -type f -name '*.c')
 
 # Mapeia a árvore de 'src' para 'obj'
@@ -26,7 +26,7 @@ OBJECTS := $(patsubst src/%.c, $(OBJDIR)/%.o, $(SOURCES))
 all: $(EXEC)
 
 # Regra para criar o executável (Linkagem)
-# Depende de todos os ficheiros objeto
+# Depende dos ficheiros objeto
 $(EXEC): $(OBJECTS)
 	@echo "Ligando (Linking) o executável..."
 	$(CC) $(LDFLAGS) -o $@ $^

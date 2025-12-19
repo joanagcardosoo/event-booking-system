@@ -14,10 +14,9 @@
  * @return 0 on success.
  */
 int load_address(int argc, char *argv[]) {
-
     int option;
 
-    // Free previous ESIP and res if they were set
+    // Free previous ESIP and addrinfo results if they were already set
     if (ESIP != NULL) { 
         free(ESIP); 
         ESIP = NULL; 
@@ -28,6 +27,7 @@ int load_address(int argc, char *argv[]) {
         res = NULL; 
     }
 
+    // Parse command line options: -n for hostname, -p for port
     while ((option = getopt(argc, argv, "n:p:")) != -1) {
         switch (option) {
             case 'n':
@@ -39,11 +39,11 @@ int load_address(int argc, char *argv[]) {
             case '?':
             default:
                 fprintf(stderr, "Usage: %s [-n server_address] [-p server_port]\n", argv[0]);
-                exit(EXIT_FAILURE); // TODO DAR AQUI SO RETURN COM O ERRO
+                exit(EXIT_FAILURE);
         }
-    } // TODO ISTO PERMITE RODAR ./USER -- E NAO DEVERIA
+    }
 
-    // If no hostname was provided, allocate default IP to allow proper signal handling
+    // If no hostname was provided, fallback to default IP defined in constants
     if (ESIP == NULL) {
         ESIP = strdup(DEFAULT_IP);
         if (ESIP == NULL) {
@@ -52,6 +52,7 @@ int load_address(int argc, char *argv[]) {
         }
     }
 
+    // Ensure no unexpected stray arguments were provided
     if (optind < argc) {
         fprintf(stderr, "Error: Unexpected argument '%s'\n", argv[optind]);
         fprintf(stderr, "Usage: %s [-n server_address] [-p server_port]\n", argv[0]);
@@ -63,43 +64,46 @@ int load_address(int argc, char *argv[]) {
 /**
  * @brief Resolves a hostname string into an IPv4 address.
  *
- * This function uses getaddrinfo to resolve a DNS name or IP string, 
- * then converts it to a standard dotted-decimal format and stores it 
- * in the global ESIP.
+ * Uses getaddrinfo to resolve DNS names or IP strings, then converts 
+ * it to a standard dotted-decimal format (inet_ntop) and stores it 
+ * in the global ESIP pointer.
  *
  * @param hostname The string containing the server address or hostname.
  */
 void resolve_hostname(const char *hostname) {
-    // Estrutura de dados que contém toda a informacao sobre um endereco de rede
+    // Data structure containing network address information
     struct addrinfo hints; 
     char ip_buffer[INET_ADDRSTRLEN];
-    int status;
+    int status = NO_ERR;
 
-    memset(&hints, 0, sizeof(hints)); // Zera a estrutura de dados
-    hints.ai_family = AF_INET;       // IPv4
-    hints.ai_socktype = SOCK_STREAM; // TCP
+    memset(&hints, 0, sizeof(hints)); // Zero the structure
+    hints.ai_family = AF_INET;       // Request IPv4
+    hints.ai_socktype = SOCK_STREAM; // TCP (used to hint resolution type)
 
+    // Resolve hostname/IP string
     status = getaddrinfo(hostname, NULL, &hints, &res);
 
     if (status) {
         fprintf(stderr, "Error: Unable to resolve hostname %s\n", hostname);
         exit(EXIT_FAILURE);
-    } // TODO METER PRINTS DE ERRO NO ERRORS.C, isto pro projeto inteiro
+    }
 
+    // Cast the generic address to an IPv4-specific structure
     struct sockaddr_in *ipv4 = (struct sockaddr_in *)res->ai_addr;
 
-    // Converte o IP para o buffer local
+    // Convert the binary IP address to a human-readable string buffer
     inet_ntop(AF_INET, &(ipv4->sin_addr), ip_buffer, sizeof(ip_buffer));
 
-    // Aloca nova memória no heap e copia o IP lá para dentro
+    // Allocate heap memory for the global ESIP and copy the string
     ESIP = strdup(ip_buffer);
 
-    // Verifica se a alocação de memória falhou
+    // Verify memory allocation success
     if (ESIP == NULL) {
         perror("Error: Failed to allocate memory for IP");
         exit(EXIT_FAILURE);
     }
 
+    // Free the linked list allocated by getaddrinfo
     freeaddrinfo(res);
     res = NULL;
 }
@@ -118,17 +122,19 @@ void get_port(const char *port_string) {
 
     errno = NO_ERR; 
     
+    // Robust string-to-long conversion
     port_val = strtol(port_string, &endptr, 10);
 
-    // Check for conversion errors
-    // - errno != 0: An error occurred 
-    // - *endptr != '\0': Found non-numeric characters
-    // - endptr == port_string: No characters were converted
+    // Validate conversion:
+    // 1. Check for overflow/underflow (errno)
+    // 2. Check for non-numeric trailing characters (*endptr)
+    // 3. Check if any conversion took place (endptr == port_string)
     if (errno != 0 || *endptr != '\0' || endptr == port_string) {
         fprintf(stderr, "Error: Invalid port number: %s\n", port_string);
         exit(EXIT_FAILURE);
     }
 
+    // Verify the port is within the legal 16-bit range
     if (port_val <= 0 || port_val > MAX_PORT) {
         fprintf(stderr, "Error: Port number out of range (1-%d): %ld\n", MAX_PORT, port_val);
         exit(EXIT_FAILURE);                    

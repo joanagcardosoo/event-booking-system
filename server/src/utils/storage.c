@@ -2,13 +2,12 @@
 #include "../include/globals.h"
 #include "../include/prototypes.h"
 
-// --- FUNÇÕES AUXILIARES (Para adicionar às listas ao carregar) ---
+/* ---------- LIST HELPER FUNCTIONS ---------- */
 
-// TODO FAZER COMMENTS E VER INCLUDES DESTE FICHEIRO E DE TODOS OS OUTROS
-
-// TODO SERÁ QUE PODERIA FAZER DESTAS 3 PROXIMAS FUNCOES UMA SÓ FUNCAO GENERICA ????
-
-// Adiciona user ao fim da lista (para manter ordem)
+/**
+ * @brief Adds a user to the end of the global list to preserve order during loading.
+ * @param new_user Pointer to the User structure to add.
+ */
 void add_user_to_list(User *new_user) {
     if (server_state.users_head == NULL) {
         server_state.users_head = new_user;
@@ -19,7 +18,10 @@ void add_user_to_list(User *new_user) {
     }
 }
 
-// Adiciona evento ao fim da lista
+/**
+ * @brief Adds an event to the end of the global list.
+ * @param new_event Pointer to the Event structure to add.
+ */
 void add_event_to_list(Event *new_event) {
     if (server_state.events_head == NULL) {
         server_state.events_head = new_event;
@@ -30,7 +32,11 @@ void add_event_to_list(Event *new_event) {
     }
 }
 
-// Adiciona reserva a um evento
+/**
+ * @brief Appends a reservation to an event's linked list.
+ * @param event Pointer to the parent Event.
+ * @param new_res Pointer to the Reservation to add.
+ */
 void add_reservation_to_event(Event *event, Reservation *new_res) {
     if (event->reservations_head == NULL) {
         event->reservations_head = new_res;
@@ -41,6 +47,11 @@ void add_reservation_to_event(Event *event, Reservation *new_res) {
     }
 }
 
+/**
+ * @brief Appends a reservation to a user's historical list.
+ * @param user Pointer to the parent User.
+ * @param new_res Pointer to the Reservation to add.
+ */
 void add_reservation_to_user(User *user, Reservation *new_res) {
     if (user->reservations_head == NULL) {
         user->reservations_head = new_res;
@@ -51,10 +62,16 @@ void add_reservation_to_user(User *user, Reservation *new_res) {
     }
 }
 
-// --- STORAGE: SAVE ---
+/* ---------- STORAGE: SAVE ---------- */
+
+/**
+ * @brief Persists the current server state (users, events, and reservations) to disk.
+ * @note Uses pthread_mutex_lock to ensure data consistency during the write process.
+ * @return 0 on success, or error code (ERR_FILE_OPEN, ERR_FILE_WRITE).
+ */
 int save_state() {
-    // 1. Trancar a Base de Dados
-    pthread_mutex_lock(&state_lock); // TODO VERIFICAR SE POSSO CHAMAR ISTO DENTRO DO SIGNAL PORQUE TENHO MEDO QUE DÊ DEADLOCK
+    // Lock database for safe writing
+    pthread_mutex_lock(&state_lock); 
 
     FILE *fp = fopen("server_state.dat", "wb");
     if (!fp) {
@@ -62,7 +79,7 @@ int save_state() {
         return ERR_FILE_OPEN;
     }
 
-    // 2. Gravar Contadores Globais
+    // Save global counters
     if (fwrite(&server_state.num_users, sizeof(int), 1, fp) != 1) {
         fclose(fp);
         pthread_mutex_unlock(&state_lock);
@@ -74,7 +91,7 @@ int save_state() {
         return ERR_FILE_WRITE;
     }
 
-    // 3. Gravar USERS
+    // Save User data and their respective historical reservations
     User *curr_user = server_state.users_head;
     while (curr_user != NULL) {
         if (fwrite(curr_user, sizeof(User), 1, fp) != 1) {
@@ -92,21 +109,18 @@ int save_state() {
             }
             curr_res = curr_res->next;
         }
-
         curr_user = curr_user->next;
     }
 
-    // 4. Gravar EVENTS e RESERVAS
+    // Save Event data and their respective associated reservations
     Event *curr_event = server_state.events_head;
     while (curr_event != NULL) {
-        // Gravar o Evento
         if (fwrite(curr_event, sizeof(Event), 1, fp) != 1) {
             fclose(fp);
             pthread_mutex_unlock(&state_lock);
             return ERR_FILE_WRITE;
         }
 
-        // Gravar as Reservas deste evento
         Reservation *curr_res = curr_event->reservations_head;
         while (curr_res != NULL) {
             if (fwrite(curr_res, sizeof(Reservation), 1, fp) != 1) {
@@ -116,33 +130,35 @@ int save_state() {
             }
             curr_res = curr_res->next;
         }
-
         curr_event = curr_event->next;
     }
 
     fclose(fp);
-    pthread_mutex_unlock(&state_lock); // Destrancar no fim
+    pthread_mutex_unlock(&state_lock); // Unlock database after finishing
     
-    return 0; //
+    return 0;
 }
 
-// --- STORAGE: LOAD ---
+/* ---------- STORAGE: LOAD ---------- */
 
+/**
+ * @brief Loads the server state from the binary data file.
+ * @note Reconstructs all linked lists and restores pointers cleared during serialization.
+ * @return 0 on success, or error code (ERR_FILE_READ, ERR_MALLOC_FAIL).
+ */
 int load_state() {
-
-    // Reset estado inicial
+    // Reset initial state structure
     memset(&server_state, 0, sizeof(ServerState));
 
     FILE *fp = fopen("server_state.dat", "rb");
 
-
-    // If the file does not exist, start with empty state
+    // If file is missing, assume first-time run and clear file directory
     if (!fp) {
         clear_event_files_dir();
-        return ERR_FILE_OPEN; // Isto não é necessariamente um erro, porém pode ser tratado no errors.c TODO MUDAR ISTO SE QUISER
+        return ERR_FILE_OPEN;
     }
 
-    // 1. Ler Contadores
+    // Load global object counters
     if (fread(&server_state.num_users, sizeof(int), 1, fp) != 1) {
         fclose(fp); 
         return ERR_FILE_READ;
@@ -154,7 +170,7 @@ int load_state() {
 
     int reservations;
 
-    // 2. Ler USERS
+    // Load Users and their historical reservations
     for (int i = 0; i < server_state.num_users; i++) {
         User *new_user = (User *)malloc(sizeof(User));
         if (!new_user) {
@@ -170,20 +186,15 @@ int load_state() {
             return ERR_FILE_READ;
         }
 
-        //new_user->logged_in = 0;     // Ninguém entra logado TODO VERIFICAR ISTO
-        // TODO VER SE EU QUERO ISTO, ISTO CAUSA ESTE PROBLEMA:
-        /*eu estou com um problema, quando tenho o cliente aberto e dou login, depois o server aceita o login e dps o server morre com control c, e dps qd volto a ligar o server (sem fechar o cliente) e dou logout no cliente, o server diz que ele n está logged in, sendo que no meu save state eu supostamente guardo a struct user que tem a flag a dizer q ele está logged in, porque que a flag muda qd reinicio o server*/
-        
-        // Limpar ponteiros
-        new_user->next = NULL;       // O que veio do disco é lixo
-        new_user->reservations_head = NULL; // O que veio do disco é lixo
+        // Clean memory pointers restored from disk
+        new_user->next = NULL;
+        new_user->reservations_head = NULL;
 
-                // Ler as reservas deste evento
         reservations = new_user->num_reservations;
         for (int j = 0; j < reservations; j++) {
             Reservation *new_res = (Reservation *)malloc(sizeof(Reservation));
             if (!new_res) { 
-                // O new_event ainda não está na lista global, tem de ser libertado à mão
+                // Manual rollback of current partial user reservations
                 Reservation *tmp = new_user->reservations_head;
                 while (tmp) {
                     Reservation *next = tmp->next;
@@ -203,24 +214,23 @@ int load_state() {
                     free(tmp);
                     tmp = next;
                 }
-                free(new_user); // Liberta o user pai atual
+                free(new_user);
                 clean_server_state();
                 fclose(fp); 
                 return ERR_FILE_READ;
             }
             
-            new_res->next = NULL; // Limpar ponteiro
+            new_res->next = NULL;
             add_reservation_to_user(new_user, new_res);
         }
-
         add_user_to_list(new_user);
     }
 
-    // 3. Ler EVENTOS e RESERVAS
+    // Load Events and their specific associated reservations
     for (int i = 0; i < server_state.num_events; i++) {
         Event *new_event = (Event *)malloc(sizeof(Event));
         if (!new_event) { 
-            clean_server_state(); // Limpa Users e Eventos anteriores
+            clean_server_state(); 
             fclose(fp); 
             return ERR_MALLOC_FAIL; 
         }
@@ -232,11 +242,9 @@ int load_state() {
             return ERR_FILE_READ;
         }
         
-        // Limpar ponteiros do evento
         new_event->next = NULL;
         new_event->reservations_head = NULL; 
 
-        // Ler as reservas deste evento
         reservations = new_event->num_reservations;
         for (int j = 0; j < reservations; j++) {
             Reservation *new_res = (Reservation *)malloc(sizeof(Reservation));
@@ -247,7 +255,6 @@ int load_state() {
                     free(tmp);
                     tmp = next;
                 }
-                // O new_event ainda não está na lista global, tem de ser libertado à mão
                 free(new_event); 
                 clean_server_state(); 
                 fclose(fp); 
@@ -261,31 +268,31 @@ int load_state() {
                     free(tmp);
                     tmp = next;
                 }
-                free(new_event); // Liberta o evento pai atual
+                free(new_event);
                 clean_server_state();
                 fclose(fp); 
                 return ERR_FILE_READ;
             }
             
-            new_res->next = NULL; // Limpar ponteiro
+            new_res->next = NULL;
             add_reservation_to_event(new_event, new_res);
         }
-
         add_event_to_list(new_event);
     }
 
     fclose(fp);
-
     return 0;
 }
 
-// Limpa toda a memória das listas ligadas // TODO VER COMO USAR ISTO NO SIGNAL
-void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA EVITAR PROBLEMAS COM AS THREADS
-    
-    // Se o estado já estiver limpo, não faz nada
+/**
+ * @brief Releases all allocated memory for user and event linked lists.
+ * @note This includes freeing every reservation node attached to these objects.
+ */
+void clean_server_state() {
+    // Skip if state is already clean
     if (server_state.users_head == NULL && server_state.events_head == NULL) return;
 
-    // 1. Limpar USERS
+    // Clean Users and their historical reservations
     User *curr_u = server_state.users_head;
     while (curr_u != NULL) {
         Reservation *curr_r = curr_u->reservations_head;
@@ -294,7 +301,6 @@ void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA 
             free(curr_r);
             curr_r = next_r;
         }
-
         User *next = curr_u->next;
         free(curr_u);
         curr_u = next;
@@ -302,17 +308,15 @@ void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA 
     server_state.users_head = NULL;
     server_state.num_users = 0;
 
-    // 2. Limpar EVENTS e as suas RESERVAS
+    // Clean Events and their associated reservations
     Event *curr_e = server_state.events_head;
     while (curr_e != NULL) {
-        // Antes de libertar o evento, temos de libertar as reservas dele!
         Reservation *curr_r = curr_e->reservations_head;
         while (curr_r != NULL) {
             Reservation *next_r = curr_r->next;
             free(curr_r);
             curr_r = next_r;
         }
-
         Event *next_e = curr_e->next;
         free(curr_e);
         curr_e = next_e;
@@ -322,7 +326,7 @@ void clean_server_state() { // TODO VERIFICAR QUE SO USO ISTO NO LOAD STATE PRA 
 }
 
 /**
- * @brief Deletes all files within the event_files directory.
+ * @brief Deletes all stored files within the event_files directory to reset storage.
  */
 void clear_event_files_dir() {
     struct dirent *entry;
@@ -335,9 +339,7 @@ void clear_event_files_dir() {
         if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
 
         snprintf(path, sizeof(path), "event_files/%s", entry->d_name);
-        unlink(path); // Apaga o ficheiro
+        unlink(path); // Remove the specific file
     }
-
     closedir(dp);
-    
 }

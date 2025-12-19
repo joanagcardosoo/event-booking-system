@@ -30,9 +30,9 @@ int handle_logout(const char *input) {
  * @return 0 on success, or an error code (ERR_NOT_LOGGED_IN, ERR_UNKNOWN_SERVER_REPLY, etc.).
  */
 int logout() {
-    char udp_message[21];
+    char udp_message[UDP_MESSAGE_SIZE];
     char udp_response[NET_BUFFER_SIZE];
-    int status;
+    int status = NO_ERR;
     char resp[4];
 
     // Check if user is logged in before attempting logout
@@ -60,10 +60,6 @@ int logout() {
         printf("Incorrect logout attempt.\n");
     else 
         return ERR_UNKNOWN_SERVER_REPLY;
-    
-    // TODO VERIFICAR OS PRINTS ESPERADOS NO ENUNCIADO E METER-LOS, POR EXEMPLO
-    // The result of the request should be displayed: successful logout, unknown user,
-    // or user not logged in. 
 
-    return 0; // TODO a funcao nao deve retornar 0 se for um incorrect logout attempt, mudar isto, meter esse erro a dar prints no errors.c
+    return 0;
 }

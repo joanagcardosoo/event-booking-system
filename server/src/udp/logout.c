@@ -19,21 +19,18 @@
  * @param buffer Full UDP message received from the client.
  * @return 0 on successful dispatch, or -1 if the message format is invalid.
  */
-// --- HANDLER LOGOUT UDP ---
 int handle_lou(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) { 
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
 
-    // Parse and validate UID and password from the received buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
         log_udp_request(addr, "LOU", NULL);
-        send_udp_response(udp_fd, addr, len, "RLO ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
-        return -1; // TODO definir erros
+        send_udp_response(udp_fd, addr, len, "RLO ERR\n");
+        return -1;
     }
 
     log_udp_request(addr, "LOU", uid);
 
-    // Delegate logout logic
     logout(udp_fd, addr, len, uid, password);  
     return 0;
 }
@@ -62,33 +59,32 @@ int handle_lou(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  */
 void logout(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
 
-    // Protect shared server state (users list)
     pthread_mutex_lock(&state_lock);
     User *user = db_find_user(uid);
 
-    // Case 1: User not registered
+    // User not registered
     if (user == NULL) {
         pthread_mutex_unlock(&state_lock);
-        send_udp_response(udp_fd, addr, len, "RLO UNR\n"); // n ta registered
+        send_udp_response(udp_fd, addr, len, "RLO UNR\n"); 
         return;
     }
 
-    // Case 2: Password correct
+    // Password correct
     else if (strcmp(user->password, password) == 0) {
         if ( user->logged_in ) {
             user->logged_in = 0;
             pthread_mutex_unlock(&state_lock);
             save_state();
-            send_udp_response(udp_fd, addr, len, "RLO OK\n"); // tudo bem
+            send_udp_response(udp_fd, addr, len, "RLO OK\n"); 
             return;
         } else {
             pthread_mutex_unlock(&state_lock);
-            send_udp_response(udp_fd, addr, len, "RLO NOK\n"); // n tava logged in
+            send_udp_response(udp_fd, addr, len, "RLO NOK\n"); // Not logged in
             return;
         }
     }
 
-    // Case 3: Password incorrect
+    // Password incorrect
     else {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RLO WRP\n");

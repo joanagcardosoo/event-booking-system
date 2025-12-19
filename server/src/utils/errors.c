@@ -2,7 +2,14 @@
 #include "../../include/globals.h"
 #include "../../include/prototypes.h"
 
-// --- ERROS DE ARRANQUE ---
+/**
+ * @brief Handles command-line argument parsing errors.
+ *
+ * Logs appropriate error messages for different argument validation failures,
+ * including usage errors, invalid port ranges, and unexpected arguments.
+ *
+ * @param code The error code indicating the type of argument error.
+ */
 void handle_load_arguments_error(ErrorCode code) {
     switch (code) {
         case ERR_ARGS_USAGE:
@@ -19,6 +26,14 @@ void handle_load_arguments_error(ErrorCode code) {
     }
 }
 
+/**
+ * @brief Handles server setup and initialization errors.
+ *
+ * Logs detailed error messages for failures during socket creation, binding,
+ * listen setup, thread pool initialization, and memory allocation.
+ *
+ * @param code The error code indicating the specific setup failure.
+ */
 void handle_setup_server_error(ErrorCode code) {
     switch (code) {
         case ERR_SOCKET_CREATE: 
@@ -41,7 +56,15 @@ void handle_setup_server_error(ErrorCode code) {
     }
 }
 
-// --- DISPATCHER DE ERROS TCP ---
+/**
+ * @brief Handles TCP socket communication errors.
+ *
+ * Logs appropriate error messages for read/write failures, memory allocation errors,
+ * file operation errors, and other TCP-related issues. May suppress output for expected
+ * client disconnections in non-verbose mode.
+ *
+ * @param error_code The error code indicating the TCP error type.
+ */
 void handle_tcp_error(ErrorCode error_code) {
     switch (error_code) {
         case ERR_SOCKET_READ:
@@ -61,7 +84,13 @@ void handle_tcp_error(ErrorCode error_code) {
     }
 }
 
-// --- ERROS UDP ---
+/**
+ * @brief Handles UDP socket communication errors.
+ *
+ * Logs error messages for UDP-specific failures, primarily write operations.
+ *
+ * @param error_code The error code indicating the UDP error type.
+ */
 void handle_udp_error(ErrorCode error_code) {
     switch (error_code) {
         case ERR_SOCKET_WRITE:
@@ -72,6 +101,15 @@ void handle_udp_error(ErrorCode error_code) {
     }
 }
 
+/**
+ * @brief Handles errors that occur during server state loading.
+ *
+ * Logs messages for file access errors (missing or unreadable state file),
+ * file read errors, memory allocation failures, and other state loading issues.
+ * Missing state files are treated as normal (starting fresh).
+ *
+ * @param code The error code indicating the state loading failure.
+ */
 void handle_load_state_error(ErrorCode code) {
     switch (code) {
         case ERR_FILE_OPEN:

@@ -1,14 +1,10 @@
 #include "../../include/constants.h"
 #include "../../include/globals.h"
 #include "../../include/prototypes.h"
-// TODO  no projto todo validar datas enviadas e recebidas pelo servidor
-// TODO METER NO COMMON.C
-
 /**
  * @brief Checks if a given year is a leap year.
- * * @param year The year to check.
+ * @param year The year to check.
  * @return 1 if it is a leap year, 0 otherwise.
- * // TODO fazer docstrings no projeto todo e tudo em ingles
  */
 int is_leap_year(int year) {
     return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
@@ -60,13 +56,13 @@ int validate_datetime(const char *date_str, const char *time_str, int check_futu
         return ERR_INVALID_DATE_FORMAT;
 
     // Validate basic limits
-    if (yyyy < 1900 || yyyy > 3000) return ERR_INVALID_YEAR; // Reasonable limit TODO PERGUNTAR AO BRANQUINHO
-    if (mm < 1 || mm > 12) return ERR_INVALID_MONTH; // TODO MUDAR ESTES NUMEROS TODOS PARA CONSTANTES
+    if (yyyy < 1800 || yyyy > 3000) return ERR_INVALID_YEAR; 
+    if (mm < 1 || mm > 12) return ERR_INVALID_MONTH; 
     if (dd < 1 || dd > 31) return ERR_INVALID_DAY;
     if (hh < 0 || hh > 23) return ERR_INVALID_HOUR;
     if (min < 0 || min > 59) return ERR_INVALID_MINUTE;
 
-    if (dd > get_days_in_month(mm, yyyy)) return ERR_INVALID_DAY; // TODO METER NO ERRO "THE GIVEN DAY DOESNT EXIST" OU ASSIM, OU MANDAR PRO PERROR O DAY E DAR PRINT DO DAY LA NO PERROR ou no stderr ja ns como se fazia
+    if (dd > get_days_in_month(mm, yyyy)) return ERR_INVALID_DAY;
 
     // Check if the date is in the future
     if (check_future) {
@@ -77,8 +73,8 @@ int validate_datetime(const char *date_str, const char *time_str, int check_futu
         event_tm.tm_mday = dd;
         event_tm.tm_hour = hh;
         event_tm.tm_min = min;
-        event_tm.tm_isdst = -1; // The system decides if summer time is in effect TODO PERGUNTAR AO BRAQNUINHO SE É OK
-
+        event_tm.tm_isdst = -1;
+        
         time_t event_time = mktime(&event_tm);
         if (event_time != -1 && difftime(event_time, now) < 0) 
             return ERR_DATE_IN_PAST;

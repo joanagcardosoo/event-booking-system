@@ -18,21 +18,18 @@
  * @param buffer Full UDP message received from the client.
  * @return 0 on success, or -1 if the protocol format is invalid.
  */
-// --- HANDLER UNREGISTER UDP ---
-int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) { // continua a achar que aqui fazia mais sentido estar a enviar TASKS INTEIRAS TODO
+int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) {
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
 
-    // Parse and validate UID and password from request buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
         log_udp_request(addr, "UNR", NULL);
-        send_udp_response(udp_fd, addr, len, "RUR ERR\n"); // envio ERR quando a mensagem vem mal formatada do client
+        send_udp_response(udp_fd, addr, len, "RUR ERR\n"); 
         return -1;
     }
 
     log_udp_request(addr, "UNR", uid);
 
-    // Delegate core logic to unregister()
     unregister(udp_fd, addr, len, uid, password);  
     return 0;
 }
@@ -56,8 +53,8 @@ int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  * - "RUR OK"  : User successfully unregistered.
  *
  * @note When unregistering, the user is first logged out and then removed
- *       from the database. The behavior regarding ownership of events is
- *       still an open design decision (see TODO below).
+ *       from the database. The behavior regarding ownership of reservations
+ *       is still an open design decision.
  *
  * @param udp_fd UDP socket file descriptor used to send the response.
  * @param addr Pointer to the client address structure.
@@ -65,39 +62,36 @@ int handle_unr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  * @param uid User identifier.
  * @param password User password.
  */
-// TODO SE EU DER UNREGISTER DEVO CONTINUAR COMO OWNER DOS MEUS EVENTOS???
 void unregister(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
 
-    // Protect shared server state
     pthread_mutex_lock(&state_lock);
 
     User *user = db_find_user(uid);
     
-    // Case 1: User not registered
+    // User not registered
     if (user == NULL) {
         pthread_mutex_unlock(&state_lock);
-        send_udp_response(udp_fd, addr, len, "RUR UNR\n"); // user not registered
+        send_udp_response(udp_fd, addr, len, "RUR UNR\n");
         return;
     }
-    // Case 2: Correct password
+    // Correct password
     else if (strcmp(user->password, password) == 0) {
         if ( user->logged_in ) {
             user->logged_in = 0;
 
-            // Remove user from database
-            db_delete_user(uid); // ou ent o delete user podia só receber um USER e assim n tinha de fazer o loop de novo ithink TODO
+            db_delete_user(uid);
 
             pthread_mutex_unlock(&state_lock);
             save_state();
-            send_udp_response(udp_fd, addr, len, "RUR OK\n"); // tudo bem
+            send_udp_response(udp_fd, addr, len, "RUR OK\n");
             return;
-        } else {
+        } else { // User not logged in
             pthread_mutex_unlock(&state_lock);
-            send_udp_response(udp_fd, addr, len, "RUR NOK\n"); // n tava logged in
+            send_udp_response(udp_fd, addr, len, "RUR NOK\n");
             return;
         }
     }
-    // Case 3: Wrong password
+    // Wrong password
     else {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RUR WRP\n");

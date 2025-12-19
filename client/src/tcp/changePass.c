@@ -15,7 +15,7 @@
 int handle_changePass(const char *input) {
     char old_pass[PASS_LENGTH + 1];
     char new_pass[PASS_LENGTH + 1];
-    int status;
+    int status = NO_ERR;
 
     status = parse_changePass(input, old_pass, new_pass);
     if (status) return status;
@@ -40,7 +40,7 @@ int handle_changePass(const char *input) {
  */
 int changePass(const char *old_pass, const char *new_pass) {
     int fd;
-    int status;
+    int status = NO_ERR;
     char response[TCP_CHUNK_SIZE];
     char request[TCP_CHUNK_SIZE];
     const char *delimiters = " \n";

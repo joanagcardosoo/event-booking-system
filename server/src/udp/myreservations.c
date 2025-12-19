@@ -18,21 +18,18 @@
  * @param buffer Full UDP message received from the client.
  * @return 0 on success, or an error code if the protocol format is invalid.
  */
-// TODO LIDAR COM OS ERROS DE TODAS AS FUNCS UDP
 int handle_lmr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer) { 
     char uid[UID_LENGTH + 1];
     char password[PASS_LENGTH + 1];
 
-    // Parse and validate UID and password from request buffer
     if (parse_uid_pass(buffer, uid, password) != 0) {
         log_udp_request(addr, "LMR", NULL);
         send_udp_response(udp_fd, addr, len, "RMR ERR\n"); 
-        return ERR_PROTO_FORMAT; //return ERR_PROTO_FORMAT; TODO
+        return ERR_PROTO_FORMAT;
     }
 
     log_udp_request(addr, "LMR", uid);
 
-    // Delegate core logic to myreservations()
     return myreservations(udp_fd, addr, len, uid, password);
 }
 
@@ -69,30 +66,29 @@ int handle_lmr(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *buffer
  */
 int myreservations(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *uid, char *password) {
 
-    // Protect shared server state
     pthread_mutex_lock(&state_lock);
 
     User *user = db_find_user(uid);
 
-    // Case 1: User not registered (treated as not logged in)
+    // User not registered 
     if (user == NULL) {
         pthread_mutex_unlock(&state_lock);
-        send_udp_response(udp_fd, addr, len, "RMR NLG\n"); // TODO SERÁ QUE QUERO METER "RMR UNR" NESTE CASO
-        return -1; //return ERR_DB_USER_NOT_FOUND;
-    } // TODO VER SE POSSO FZR ESTE ERRO ou se mando so o NLG, perguntar ao branquinho
-    
-    // Case 2: User not logged in
+        send_udp_response(udp_fd, addr, len, "RMR NLG\n");
+        return -1;  // Treated as not logged in
+    }
+
+    // User not logged in
     if (!user->logged_in) {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RMR NLG\n");
-        return -1; //return ERR_DB_NOT_LOGGED;
+        return -1;
     }
     
-    // Case 3: Wrong password
+    // Wrong password
     if (strcmp(user->password, password) != 0) {
         pthread_mutex_unlock(&state_lock);
         send_udp_response(udp_fd, addr, len, "RMR WRP\n");
-        return -1; //return ERR_DB_PASS_WRONG;
+        return -1;
     }
 
     int reservation_count = 0;
@@ -104,37 +100,27 @@ int myreservations(int udp_fd, struct sockaddr_in *addr, socklen_t len, char *ui
     Reservation *curr = user->reservations_head;
 
     while (curr != NULL && reservation_count < 50) {
-        // Aumentei o tamanho do tmp. 
-        // 1 espaço + 3 EID + 1 espaço + 19 Data + 1 espaço + 3 Seats + terminador = ~30 chars.
         char tmp[29]; 
 
-        snprintf(tmp, sizeof(tmp),
-                 " %s %s %d", 
-                 curr->eid,         // EID da reserva
-                 curr->timestamp,   // Data em que fez a reserva (dd-mm-yyyy hh:mm:ss)
-                 curr->num_seats);  // Value (lugares)
+        snprintf(tmp, sizeof(tmp), " %s %s %d", curr->eid, curr->timestamp, curr->num_seats);
 
         // Ensure buffer does not overflow
         if (strlen(response) + strlen(tmp) + 2 < NET_BUFFER_SIZE) {
             strcat(response, tmp);
             reservation_count++;
-        } else {
-            // Se o buffer encher, paramos de adicionar mas enviamos o que temos TODO VER SE É MESMO ISTO QUE QUERO
-            break; 
-        }
+        } else break;
 
         curr = curr->next;
     }
 
     pthread_mutex_unlock(&state_lock);
 
-    // Case 4: User has no reservations
+    // User has no reservations
     if (reservation_count == 0) {
         send_udp_response(udp_fd, addr, len, "RMR NOK\n");
-        return -1; // TODO ERROR HANDLING
+        return -1;
     }
 
-    // Send final response
     strcat(response, "\n");
     send_udp_response(udp_fd, addr, len, response);
     return 0;

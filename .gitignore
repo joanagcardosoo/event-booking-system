@@ -9,3 +9,6 @@ obj/
 
 # 4. Executáveis (o 'user' que é criado dentro da pasta 'client')
 client/user
+
+# 5. Executáveis do server
+server/ES

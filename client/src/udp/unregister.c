@@ -32,9 +32,9 @@ int handle_unregister(const char *input) {
  * (ERR_NOT_LOGGED_IN, ERR_UNKNOWN_SERVER_REPLY, etc.).
  */
 int unregister() {
-    char udp_message[21];
+    char udp_message[UDP_MESSAGE_SIZE];
     char udp_response[NET_BUFFER_SIZE];
-    int status;
+    int status = NO_ERR;
     char resp[4];
 
     // Verify local login state
@@ -67,5 +67,5 @@ int unregister() {
     else 
         return ERR_UNKNOWN_SERVER_REPLY;
         
-    return 0; // TODO a funcao nao deve retornar 0 se for um incorrect unregister attempt, mudar isto em todos os files
+    return 0;
 }

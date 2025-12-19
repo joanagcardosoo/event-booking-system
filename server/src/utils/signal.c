@@ -1,14 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h> //TODO METER NO CONSTANTS TUDO
-#include <signal.h>
-
 #include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
-// --- SIGNAL HANDLER ---
+/**
+ * @brief Signal handler for graceful server shutdown.
+ *
+ * Sets the global stop_server flag to 1 when a termination signal (SIGINT, SIGTERM)
+ * is received, allowing the server to perform cleanup before exiting.
+ *
+ * @param sig The signal number (unused; cast to void to suppress warnings).
+ */
 void handle_sig(int sig) {
     (void)sig;
     stop_server = 1;
