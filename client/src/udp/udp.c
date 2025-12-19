@@ -3,6 +3,21 @@
 #include "../../include/globals.h"
 
 // TODO talvez mudar nome da func para send_udp_sck
+
+/**
+ * @brief Generic function to send a UDP message and receive a response.
+ *
+ * This function creates a UDP socket, sets a reception timeout, and handles
+ * the transmission of a message to a specific server. It waits for a response
+ * unless the response buffer is NULL.
+ *
+ * @param server_ip The target server's IP address string.
+ * @param server_port The target server's port number.
+ * @param message The null-terminated string to be sent.
+ * @param response Pointer to the buffer where the server's reply will be stored.
+ * @param response_size The maximum size of the response buffer.
+ * @return 0 on success, or a specific UDP error code (timeout, socket creation, etc.).
+ */
 int send_udp_message(const char *server_ip, int server_port, const char *message, char *response, int response_size) {
     int fd;
     struct sockaddr_in server_addr;

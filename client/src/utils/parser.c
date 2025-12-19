@@ -2,6 +2,15 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Parses the 'login' command input.
+ * * Extracts UID and password, validating their lengths and formats (numeric for UID, 
+ * alphanumeric for password).
+ * * @param input Raw input string.
+ * @param uid_out Buffer to store the validated UID.
+ * @param pass_out Buffer to store the validated password.
+ * @return 0 on success, or an error code (ERR_TOO_FEW_ARGS, ERR_TOO_MANY_ARGS, ERR_INVALID_UID, ERR_INVALID_PASS).
+ */
 int parse_login(const char *input, char *uid_out, char *pass_out) {
 
     char temp_uid[MAX_INPUT_SSCANF];
@@ -27,6 +36,17 @@ int parse_login(const char *input, char *uid_out, char *pass_out) {
     return 0;
 }
 
+/**
+ * @brief Parses the 'create' command input for event registration.
+ * * Validates event name, filename (including 3-letter extension), date/time format, 
+ * and the number of attendees within the allowed range.
+ * * @param input Raw input string.
+ * @param event_name_out Buffer for the event name.
+ * @param event_fname_out Buffer for the event filename.
+ * @param event_date_out Buffer for the formatted date string.
+ * @param num_atendees_out Pointer to store the number of attendees.
+ * @return 0 on success, or the corresponding validation error code.
+ */
 int parse_create(const char *input, char *event_name_out, char *event_fname_out, char *event_date_out, int *num_atendees_out) {
     
     char event_name[MAX_INPUT_SSCANF];
@@ -74,6 +94,14 @@ int parse_create(const char *input, char *event_name_out, char *event_fname_out,
     return 0;
 }
 
+/**
+ * @brief Parses the 'changePass' command input.
+ * * Validates that both old and new passwords meet the alphanumeric and length requirements.
+ * * @param input Raw input string.
+ * @param old_pass Buffer for the old password.
+ * @param new_pass Buffer for the new password.
+ * @return 0 on success, or an error code.
+ */
 int parse_changePass(const char *input, char *old_pass, char *new_pass) {
     char temp_old[MAX_INPUT_SSCANF];
     char temp_new[MAX_INPUT_SSCANF];
@@ -96,6 +124,14 @@ int parse_changePass(const char *input, char *old_pass, char *new_pass) {
     return 0;
 }
 
+/**
+ * @brief Parses the 'reserve' command input.
+ * * Extracts and validates the Event ID (EID) and the number of seats requested.
+ * * @param input Raw input string.
+ * @param eid_out Buffer to store the validated EID.
+ * @param seats_out Pointer to store the number of seats.
+ * @return 0 on success, or an error code.
+ */
 int parse_reserve(const char *input, char *eid_out, int *seats_out) {
     char eid_str[MAX_INPUT_SSCANF];
     char seats_str[MAX_INPUT_SSCANF];
@@ -128,6 +164,13 @@ int parse_reserve(const char *input, char *eid_out, int *seats_out) {
     return 0;
 }
 
+/**
+ * @brief Parses the 'close' command input.
+ * * Extracts and validates the 3-digit Event ID.
+ * * @param input Raw input string.
+ * @param eid_out Buffer to store the validated EID.
+ * @return 0 on success, or an error code.
+ */
 int parse_close(const char *input, char *eid_out) {
     char eid_str[MAX_INPUT_SSCANF];
     char dummy[2];
@@ -148,7 +191,15 @@ int parse_close(const char *input, char *eid_out) {
 
     return 0;
 }
-// TODO MAIS VALE TER ESTES DOIS CODIGOS IGUAIS (PARSE CLOSE E SHOW) OU FAZER SO UMA FUNCAO PROS DOIS
+
+/**
+ * @brief Parses the 'show' command input.
+ * * Extracts and validates the 3-digit Event ID.
+ * // TODO MAIS VALE TER ESTES DOIS CODIGOS IGUAIS (PARSE CLOSE E SHOW) OU FAZER SO UMA FUNCAO PROS DOIS
+ * * @param input Raw input string.
+ * @param eid_out Buffer to store the validated EID.
+ * @return 0 on success, or an error code.
+ */
 int parse_show(const char *input, char *eid_out) {
     char eid_str[MAX_INPUT_SSCANF];
     char dummy[2];
@@ -170,6 +221,11 @@ int parse_show(const char *input, char *eid_out) {
     return 0;
 }
 
+/**
+ * @brief Converts a numeric state code to a human-readable status string.
+ * * @param state_code String representing the status (0-3).
+ * @return A descriptive status string or "UNKNOWN STATUS".
+ */
 const char* state_to_string(const char *state_code) {
     if (strcmp(state_code, "0") == 0) return "EXPIRED (Date has passed)";
     if (strcmp(state_code, "1") == 0) return "OPEN (Accepting reservations)";

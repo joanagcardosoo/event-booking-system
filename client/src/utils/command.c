@@ -2,6 +2,16 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Identifies the command code based on the first word of the input string.
+ *
+ * This function extracts the first word from the user input and compares it 
+ * against the known command list (login, logout, create, etc.) to return 
+ * the corresponding CommandCode enum.
+ *
+ * @param command_str The raw input string entered by the user.
+ * @return The identified CommandCode, or CMD_UNKNOWN if no match is found.
+ */
 CommandCode get_command_code(const char *command_str) {
     
     char command_word[MAX_COMMAND_SIZE]; // Buffer para a palavra do comando
@@ -27,6 +37,17 @@ CommandCode get_command_code(const char *command_str) {
     return CMD_UNKNOWN;
 }
 
+/**
+ * @brief Routes the identified command to its specific handler and manages error reporting.
+ *
+ * This dispatcher uses a switch statement to call the appropriate handler 
+ * for the given CommandCode. It also triggers specific error-handling 
+ * functions if the handlers return a non-zero status.
+ *
+ * @param command The CommandCode returned by get_command_code.
+ * @param input The full original input string for further parsing by handlers.
+ * @return 0 on success, or CMD_EXIT if the exit command was successfully processed.
+ */
 int process_command(CommandCode command, const char *input) {
     
     int status = NO_ERR; // TODO TORNAR O STATUS NUM GLOBAL
