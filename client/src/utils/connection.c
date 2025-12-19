@@ -1,10 +1,21 @@
-#include "../include/constants.h"
-#include "../include/prototypes.h"
-#include "../include/globals.h"
+#include "../../include/constants.h"
+#include "../../include/prototypes.h"
+#include "../../include/globals.h"
 
 int load_address(int argc, char *argv[]) {
 
     int option;
+
+    // Free previous ESIP and res if they were set
+    if (ESIP != NULL) { 
+        free(ESIP); 
+        ESIP = NULL; 
+    }
+
+    if (res != NULL) { 
+        freeaddrinfo(res); 
+        res = NULL; 
+    }
 
     while ((option = getopt(argc, argv, "n:p:")) != -1) {
         switch (option) {
@@ -20,6 +31,15 @@ int load_address(int argc, char *argv[]) {
                 exit(EXIT_FAILURE); // TODO DAR AQUI SO RETURN COM O ERRO
         }
     } // TODO ISTO PERMITE RODAR ./USER -- E NAO DEVERIA
+
+    // If no hostname was provided, allocate default IP to allow proper signal handling
+    if (ESIP == NULL) {
+        ESIP = strdup(DEFAULT_IP);
+        if (ESIP == NULL) {
+            perror("Failed to allocate default IP");
+            exit(EXIT_FAILURE);
+        }
+    }
 
     if (optind < argc) {
         fprintf(stderr, "Error: Unexpected argument '%s'\n", argv[optind]);
@@ -52,7 +72,7 @@ void resolve_hostname(const char *hostname) {
     inet_ntop(AF_INET, &(ipv4->sin_addr), ip_buffer, sizeof(ip_buffer));
 
     // Aloca nova memória no heap e copia o IP lá para dentro
-    ESIP = strdup(ip_buffer); // nao temos de dar free ao ESIP? TODO
+    ESIP = strdup(ip_buffer);
 
     // Verifica se a alocação de memória falhou
     if (ESIP == NULL) {

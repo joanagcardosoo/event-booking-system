@@ -2,29 +2,51 @@
 #include "../include/prototypes.h"
 #include "../include/globals.h"
 
-char* ESIP = DEFAULT_IP;
-int ESPORT = DEFAULT_PORT;
-char UID[UID_LENGTH + 1] = "";
-char PASSWORD[PASS_LENGTH + 1] = "";
-int LOGGED_IN = FALSE;
-struct addrinfo *res;
+/** * @brief IP address of the Event Server (dynamically allocated).
+ * Initialized to NULL and set via command line args or default.
+ */
+char* ESIP = NULL;
 
-// TODO fazer docstrings de tudo
-int main(int argc, char *argv[]) { // TODO Why not fazer um comando extra que mostra a user_info tipo o meu login e o meu password tipo um "whoami" ?
+/** @brief Port number of the Event Server. Defaults to DEFAULT_PORT (58061). */
+int ESPORT = DEFAULT_PORT;
+
+/** @brief Buffer to store the currently logged-in User ID. */
+char UID[UID_LENGTH + 1] = "";
+
+/** @brief Buffer to store the password of the currently logged-in user. */
+char PASSWORD[PASS_LENGTH + 1] = "";
+
+/** @brief Flag indicating if a user is currently logged in (1) or not (0). */
+int LOGGED_IN = FALSE;
+
+/** @brief Pointer to the linked list of resolved server address information. */
+struct addrinfo *res = NULL;
+
+/**
+ * @brief Main entry point of the User (Client) application.
+ *
+ * This function initializes the application by:
+ * 1. Setting up the signal handler for SIGINT (Ctrl+C).
+ * 2. Parsing command-line arguments to determine the Target Server IP and Port.
+ * 3. Entering the main loop (REPL) to process user input commands until the
+ * 'exit' command is issued.
+ *
+ * @param argc Argument count.
+ * @param argv Argument vector (supports flags -n <IP> and -p <PORT>).
+ * @return Returns 0 upon successful termination.
+ */
+int main(int argc, char *argv[]) {
 
     char input[MAX_COMMAND_SIZE];
     CommandCode command;
 
-    signal(SIGINT, handle_sig); // TODO o  client tem q morrer qd o server morrer?
-    signal(SIGPIPE, SIG_IGN); // NAO SEI SE QUERO ISTO NO CLIENT DUVIDO TODO, o braqnuinho disse que se o servidor fechar entao tenho que fazer um handle sig para caso o servidor fechar entao o client tambem se limpa todo e fecha-se tambem
-
+    signal(SIGINT, handle_sig);
+    
     load_address(argc, argv);
 
     while (TRUE) {
-        // Get user input
         if (process_input(input) == ERR_INPUT) continue;
         
-        // Process the command
         command = get_command_code(input);
         if (process_command(command, input) == CMD_EXIT) break;
     }

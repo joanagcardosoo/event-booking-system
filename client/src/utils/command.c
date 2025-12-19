@@ -21,6 +21,7 @@ CommandCode get_command_code(const char *command_str) {
     if (strcmp(command_word, "myevents") == 0 || strcmp(command_word, "mye") == 0) return CMD_MYEVENTS;
     if (strcmp(command_word, "myreservations") == 0 || strcmp(command_word, "myr") == 0) return CMD_MYRESERVATIONS;
     if (strcmp(command_word, "help") == 0) return CMD_HELP;
+    if (strcmp(command_word, "whoami") == 0) return CMD_WHOAMI;
     if (strcmp(command_word, "exit") == 0) return CMD_EXIT;
 
     return CMD_UNKNOWN;
@@ -84,6 +85,10 @@ int process_command(CommandCode command, const char *input) {
             return CMD_EXIT;
         case CMD_HELP:
             print_help();
+            break;
+        case CMD_WHOAMI:
+            status = handle_whoami(input);
+            if (status) handle_whoami_error(status);
             break;
         case CMD_UNKNOWN:
         default:

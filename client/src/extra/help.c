@@ -2,6 +2,16 @@
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
+/**
+ * @brief Displays the application's help menu to standard output.
+ *
+ * This function prints a formatted ASCII table listing all available
+ * commands supported by the client application. The commands are
+ * grouped by category (Session, Event Management, Reservations, 
+ * Account, and Utilities) and include usage syntax and brief descriptions.
+ *
+ * @note This function is local and does not trigger any network communication.
+ */
 void print_help() {
     printf("\n");
     printf("+------------------------------------------------------------------------------+\n");
@@ -33,6 +43,12 @@ void print_help() {
 
     // --- ACCOUNT ---
     printf("| %-45s | %-28s |\n", "changePass <old_pass> <new_pass>", "Change your password");
+    printf("|                                               |                              |\n");
+
+    // --- UTILITIES ---
+    printf("| %-45s | %-28s |\n", "whoami", "Show current local user info");
+    printf("| %-45s | %-28s |\n", "help", "Show this help menu");
+
     printf("+------------------------------------------------------------------------------+\n");
     printf("\n");
 }

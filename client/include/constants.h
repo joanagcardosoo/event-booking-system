@@ -43,6 +43,7 @@ typedef enum {
     CMD_MYRESERVATIONS,
     CMD_CHANGEPASS,
     CMD_HELP,
+    CMD_WHOAMI,
     CMD_UNKNOWN
 } CommandCode;
 
@@ -106,7 +107,9 @@ typedef enum {
     ERR_MEMORY_ALLOCATION,
     ERR_FILE_TOO_BIG,
     ERR_FILE_READ,
-    ERR_FILE_WRITE
+    ERR_FILE_WRITE,
+
+    ERR_PROTO_SERVER_REPLY
 
 } ErrorCode; // TODO reorganizar estes erros por secções (Ver onde uso cada um) para ficar bonitinho
 

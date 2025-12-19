@@ -91,6 +91,7 @@ void handle_connection_error(int error_code);
 void handle_exit_error(int error_code);
 void handle_file_error(int error_code);
 void handle_time_error(int error_code);
+void handle_whoami_error(int error_code);
 
 //exit.c
 int handle_exit(const char *input);
@@ -120,6 +121,10 @@ int validate_datetime(const char *date_str, const char *time_str, int check_futu
 
 //help.c
 void print_help();
+
+//whoami.c
+int handle_whoami(const char *input);
+int whoami();
 
 
 #endif // __PROTOTYPES_H__

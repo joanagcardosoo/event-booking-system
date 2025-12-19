@@ -63,31 +63,6 @@ int send_tcp_bytes(int fd, const char *buffer, size_t len) {
     }
     return 0;
 }
-/* DEIXAR AQUI SO ENQT N CONSIGO TESTAR O SHOW PQ O SERVER ESTÁ EM BAIXO, DPS DE TESTAR POSSO TIRAR ESTE LIXO DAQUI TODO TIRAR
-int read_tcp_socket(int fd, char *buffer, size_t size) {
-    size_t bytes_read = 0;
-    memset(buffer, 0, size);
-
-    while (bytes_read < size - 1) {
-        
-        char c;
-        ssize_t res = read(fd, &c, 1);
-
-        if (res == 0) break; // EOF, nao leu o numero de bytes necessarios, quero fazer disto um erro  ? TODO
-
-        if (res < 0) return ERR_TCP_READ;
-
-        // Guarda o byte no buffer
-        buffer[bytes_read] = c;
-        bytes_read++;
-
-        if (c == '\n') break;
-    }
-
-    buffer[bytes_read] = '\0';
-    return 0;
-}
-}*/ // AQUI EU PRIMEIRO ESCREVIA E DPS DAVA BREAK SE HOUVESSE \N OU SEJA ESCREVIA O \N, NA NOVA JA N ESCREVO O \N, MAS ACHO QUE VAI DAR AO MSM
 
 /**
  * Lê do socket byte-a-byte até encontrar um dos delimitadores.

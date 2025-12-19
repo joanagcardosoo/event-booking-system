@@ -53,6 +53,9 @@ void handle_login_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during login.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during login.\n");
+                break;
             default:
                 printf("Error: Unknown login error occurred.\n");
                 break;
@@ -73,6 +76,9 @@ void handle_logout_error(int error_code) {
                 break;
             case ERR_TOO_MANY_ARGS:
                 printf("Error: 'logout' command does not take any arguments.\n");
+                break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during logout.\n");
                 break;
             default:
                 printf("Error: Unknown logout error occurred.\n");
@@ -98,6 +104,9 @@ void handle_myevents_error(int error_code) {
             case ERR_WRONG_PASSWORD:
                 printf("Error: Wrong password.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during myevents.\n");
+                break;
             default:
                 printf("Error: Unknown myevents error occurred.\n");
                 break;
@@ -122,6 +131,9 @@ void handle_myreservations_error(int error_code) {
             case ERR_WRONG_PASSWORD:
                 printf("Error: Wrong password.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during myreservations.\n");
+                break;
             default:
                 printf("Error: Unknown myreservations error occurred.\n");
                 break;
@@ -142,6 +154,9 @@ void handle_unregister_error(int error_code) {
                 break;
             case ERR_TOO_MANY_ARGS:
                 printf("Error: 'unregister' command does not take any arguments.\n");
+                break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during unregister.\n");
                 break;
             default:
                 printf("Error: Unknown unregister error occurred.\n");
@@ -206,6 +221,9 @@ void handle_changePass_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during changePass.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during changePass.\n");
+                break;
             default:
                 printf("Error: Unknown changePass error occurred.\n");
                 break;
@@ -248,6 +266,9 @@ void handle_create_error(int error_code) {
                 break;
             case ERR_CREATE_FAILED: // Response to server NOK
                 printf("Error: Operation refused. Server could not authenticate User ID or Password.\n");
+                break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during create.\n");
                 break;
             default:
                 printf("Error: Unknown create error occurred.\n");
@@ -294,6 +315,9 @@ void handle_close_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during close.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during close.\n");
+                break;
             default:
                 printf("Error: Unknown close error occurred.\n");
                 break;
@@ -311,6 +335,9 @@ void handle_list_error(int error_code) {
                 break;
             case ERR_TOO_MANY_ARGS:
                 printf("Error: 'list' command does not take any arguments.\n");
+                break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during list.\n");
                 break;
             default:
                 printf("Error: Unknown list error occurred.\n");
@@ -358,6 +385,9 @@ void handle_reserve_error(int error_code) {
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Received an unexpected response from the server.\n");
                 break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during reserve.\n");
+                break;
             default:
                 printf("Error: Unknown reserve error occurred.\n");
                 break;
@@ -383,6 +413,9 @@ void handle_show_error(int error_code) {
                 break;
             case ERR_UNKNOWN_SERVER_REPLY:
                 printf("Error: Unknown server reply during show.\n");
+                break;
+            case ERR_PROTO_SERVER_REPLY:
+                printf("Error: Protocol syntax error in server reply during show.\n");
                 break;
             default:
                 printf("Error: Unknown show error occurred.\n");
@@ -466,6 +499,20 @@ void handle_time_error(int error_code) {
             break;
         default:
             printf("Error: Unknown time validation error occurred (%d).\n", error_code);
+            break;
+    }
+}
+
+void handle_whoami_error(int error_code) {
+    switch (error_code) {
+        case ERR_TOO_MANY_ARGS:
+            printf("Error: 'whoami' command does not take any arguments.\n");
+            break;
+        case ERR_NOT_LOGGED_IN:
+            printf("Error: You are not logged in.\n");
+            break;
+        default:
+            printf("Error: Unknown whoami error occurred.\n");
             break;
     }
 }
