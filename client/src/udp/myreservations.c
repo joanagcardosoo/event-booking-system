@@ -1,4 +1,4 @@
-#include "../../include/constants.h"
+﻿#include "../../include/constants.h"
 #include "../../include/prototypes.h"
 #include "../../include/globals.h"
 
@@ -81,12 +81,17 @@ int myreservations() {
     // Iterate through the streamed reservation pairs
     while (eid != NULL && date != NULL && time != NULL && value != NULL) {
         // Seat count validation
-        int seats = atoi(value);
-        if (seats < EVENT_MIN_ATTENDEES || seats > EVENT_MAX_ATTENDEES)
+        int seats = (strlen(value) <= 3 && strspn(value, NUMERIC) == strlen(value)) ? atoi(value) : 0;
+        if (seats < 1 || seats > EVENT_MAX_ATTENDEES)
             printf("  [Warning] Invalid seat count received: %s\n", value);
 
         // Datetime format validation
-        if (validate_datetime(date, time, 0) != 0)
+        char hours_minutes[6] = {0};
+        strncpy(hours_minutes, time, 5);
+
+        if (strlen(time) != 8 || time[5] != ':' ||
+            strspn(time + 6, NUMERIC) != 2 || atoi(time + 6) > 59 ||
+            validate_datetime(date, hours_minutes, 0) != 0)
             printf("  [Warning] Invalid date/time format received: %s %s\n", date, time);
 
         // Format: - Event 001: Date 25-12-2025 20:00, 2 seat(s)

@@ -1,94 +1,79 @@
-# Event Booking System (RC 2025)
+﻿# Event Booking System
 
-This project implements a distributed **Event Booking System** consisting of a multi-threaded Server (ES) and a command-line Client (User). The system manages user accounts, event creation, and ticket reservations using a hybrid approach of **UDP** and **TCP** protocols.
+A concurrent client-server application for managing events and ticket reservations, developed in C for the Computer Networks course at Instituto Superior Técnico (2025/2026).
 
-## 🏗️ Project Architecture
+The system implements an application-layer protocol over TCP and UDP using the POSIX socket interface. It supports concurrent client requests, event management, user authentication, binary file transfers and persistent storage.
 
-The system is designed with a clear separation of concerns between network protocols and business logic:
+## Overview
 
-### 1. Event Server (ES)
-- **Multi-protocol**: Simultaneously handles UDP (for lightweight account operations) and TCP (for reliable data and file transfers).
-- **Concurrency**: Implements a high-performance **Thread Pool** with a circular task queue to manage multiple clients without blocking the main event loop.
-- **Multiplexing**: Utilizes select() to monitor all active listening and communication sockets.
-- **Data Persistence**: Automatically serializes the system state (Users, Events, Reservations) to a binary file (server_state.dat) upon shutdown.
-- **File Storage**: Manages event description files locally within the event_files/ directory.
+Users interact with the platform through a command-line application. A central event server processes their requests and maintains the shared state of the system.
 
-### 2. Client (User)
-- **Interactive Shell**: Custom CLI with support for full commands and shorthand aliases (e.g., mye, myr).
-- **Reliability**: Robust UDP communication logic with built-in timeouts and retry mechanisms to mitigate network packet loss.
-- **File Transfer**: Handles binary data streams for uploading and downloading event images/posters over TCP.
+The server uses I/O multiplexing and a thread pool to handle requests from multiple clients, while synchronization mechanisms protect shared data.
 
----
+## Features
 
-## 🚀 Getting Started
+- User registration, login, logout and password changes.
+- Event creation, listing and closure.
+- Seat reservations and reservation history.
+- Upload and download of event description files.
+- Concurrent request processing.
+- Persistent server state.
+- Protocol validation and communication error handling.
 
-### Prerequisites
-- GCC Compiler
-- GNU Make
-- Linux-based environment
+## Architecture
 
-### Compilation
-Build both the server and the client using the root Makefile:
+```mermaid
+flowchart TD
+    C1[Client 1] -->|TCP / UDP| E
+    C2[Client 2] -->|TCP / UDP| E
+    C3[Client N] -->|TCP / UDP| E
+    E[Event Loop - select] --> Q[Circular Task Queue]
+    Q --> W1[Worker Thread]
+    Q --> W2[Worker Thread]
+    Q --> W3[Worker Thread N]
+    W1 --> S[Shared Server State]
+    W2 --> S
+    W3 --> S
+    S --> P[Persistent Storage]
+```
 
-    make clean
-    make
+## Technologies
 
-This generates two executables:
-- ES: The Event Server.
-- user: The Client application.
+C · POSIX Sockets · TCP · UDP · Pthreads · Mutexes · Condition Variables · GNU Make · Linux
 
----
+## Getting Started
 
-## 🛠️ Usage
+Compile both applications from the root directory:
 
-### Running the Server
-    ./ES [-p ESport] [-v]
+```bash
+make
+```
 
-- -p: Port number (default: 58000 + GroupID).
-- -v: Verbose mode (detailed request/response logging for debugging).
+The server executable is generated in `server/ES` and the client executable in `client/user`.
 
-### Running the Client
-    ./user [-n SES_address] [-p SES_port]
+See [INSTALLATION.md](INSTALLATION.md) for compilation instructions and a local demonstration.
 
-- -n: Server IP or hostname (default: localhost).
-- -p: Server Port (default: 58000 + GroupID).
+## Project Structure
 
----
+| Directory or file | Purpose |
+|---|---|
+| `server/src/` | Server implementation |
+| `server/include/` | Server structures, constants and function declarations |
+| `client/src/` | Interactive client and communication logic |
+| `client/include/` | Client structures, constants and function declarations |
+| `common/` | Shared definitions |
+| `Makefile` | Global build system |
 
-## 📝 Protocol Commands
+## Technical Documentation
 
-| Command            | Protocol | Description                                     |
-|:-------------------|:---------|:------------------------------------------------|
-| login              | UDP      | Authenticates or registers a new user.          |
-| logout             | UDP      | Terminates the current session.                 |
-| unregister         | UDP      | Permanently deletes a user account.             |
-| myevents / mye     | UDP      | Lists all events owned by the user.             |
-| myreservations / myr| UDP      | Lists all active ticket reservations.           |
-| create             | TCP      | Creates a new event with a file upload.         |
-| list               | TCP      | Lists all available events in the system.       |
-| show               | TCP      | Fetches event details and downloads the file.   |
-| reserve            | TCP      | Books a specific number of seats for an event.  |
-| close              | TCP      | Manually closes an event (owner-restricted).    |
+See [REPORT.md](REPORT.md) for the project requirements, architectural decisions, protocol implementation, concurrency model and storage design.
 
----
+My individual contributions are described in [My Contributions](REPORT.md#my-contributions).
 
-## 📂 Project Structure
+## Team
 
-.
-├── server/
-│   ├── src/          # Multi-threaded server implementation
-│   ├── include/      # Server headers and structures
-│   └── event_files/  # Local storage for event descriptions
-├── client/
-│   ├── src/          # Client CLI and protocol logic
-│   └── include/      # Client headers
-├── common/           # Shared protocol constants and utilities
-└── Makefile          # Global build system
+Developed collaboratively by Joana Cardoso and Francisco Silva.
 
----
+## Scope
 
-## ⚖️ Safety & Robustness
-- **Thread Safety**: Global state protection using pthread_mutex to prevent race conditions during concurrent reservations.
-- **Memory Management**: Full cleanup of linked lists and socket descriptors upon exit to prevent leaks.
-- **Signal Handling**: Dedicated handlers for SIGINT (Ctrl+C) to ensure a graceful shutdown and SIGPIPE to handle abrupt client disconnections.
-- **Input Validation**: Strict protocol parsing using sscanf and strtok to protect against malformed packets.
+This project implements the communication protocol defined for an academic exercise. It is intended for educational use in a controlled environment rather than production deployment.

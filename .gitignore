@@ -12,3 +12,8 @@ client/user
 
 # 5. Executáveis do server
 server/ES
+# Runtime data
+server/server_state.dat
+server/event_files/
+client/event_files/
+server/server
