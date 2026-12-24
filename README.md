@@ -26,15 +26,15 @@ The server uses I/O multiplexing and a thread pool to handle requests from multi
 flowchart TD
     C1[Client 1] -->|TCP / UDP| E
     C2[Client 2] -->|TCP / UDP| E
-    C3[Client N] -->|TCP / UDP| E
-    E[Event Loop - select] --> Q[Circular Task Queue]
-    Q --> W1[Worker Thread]
-    Q --> W2[Worker Thread]
-    Q --> W3[Worker Thread N]
-    W1 --> S[Shared Server State]
+    CN[Client N] -->|TCP / UDP| E
+    E[Event loop] --> Q[Task queue]
+    Q --> W1[Worker 1]
+    Q --> W2[Worker 2]
+    Q --> WN[Worker N]
+    W1 --> S[Shared state]
     W2 --> S
-    W3 --> S
-    S --> P[Persistent Storage]
+    WN --> S
+    S --> P[Storage]
 ```
 
 ## Technologies
@@ -77,3 +77,4 @@ Developed collaboratively by Joana Cardoso and Francisco Silva.
 ## Scope
 
 This project implements the communication protocol defined for an academic exercise. It is intended for educational use in a controlled environment rather than production deployment.
+
